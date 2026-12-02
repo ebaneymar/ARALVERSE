@@ -10,6 +10,24 @@ const encounters = [
   {name:'Ingay Girl', move:'Sigaw-Sabog', counter:'Alon ng Katahimikan', count:3, hits:1}
 ];
 
+async function verifyArenaView(frame) {
+  const result = await frame.locator('#battleArena').evaluate(arena => {
+    const box = arena.getBoundingClientRect(), canvas = arena.querySelector('canvas').getBoundingClientRect();
+    const field = arena.querySelector('#fightField').getBoundingClientRect();
+    const answers = arena.querySelector('#answers'), choices = [...answers.children];
+    const inside = r => r.width > 0 && r.height > 0 && r.left >= -1 && r.top >= -1 &&
+      r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+    return {
+      fills: [box,canvas].every(r => Math.abs(r.width-innerWidth) < 2 && Math.abs(r.height-innerHeight) < 2 && inside(r)),
+      fighters: field.height > innerHeight * 0.49,
+      question: inside(arena.querySelector('#questionPrompt').getBoundingClientRect()),
+      choices: choices.length >= 2 && answers.scrollHeight <= answers.clientHeight + 2 &&
+        choices.every(choice => inside(choice.getBoundingClientRect()))
+    };
+  });
+  assert.deepEqual(result,{fills:true, fighters:true, question:true, choices:true});
+}
+
 async function verifyAnimatedEncounter(page, index) {
   const frame = page.frameLocator('#gameFrame');
   const el = id => frame.locator('#' + id);
@@ -23,46 +41,77 @@ async function verifyAnimatedEncounter(page, index) {
   const hp = () => el('bossHp').evaluate(bar => bar.value);
   assert.equal(await hp(), 630);
   assert.equal(await el('battleTitle').innerText(), spec.name);
-  assert.equal(await el('bossMove').innerText(), spec.move);
-  assert.match(await frame.locator('#classSkills button[aria-pressed="true"]').innerText(), new RegExp(spec.counter));
+  assert.equal(await el('bossMove').textContent(), spec.move);
+  assert.equal(await el('equippedSkill').innerText(), spec.counter);
   const firstPrompt = await el('questionPrompt').innerText();
+  const originalChoices = await frame.locator('#answers .answer > span:nth-child(2)').allTextContents();
+  await verifyArenaView(frame);
   if (index === 0) {
-    await el('largerBoss').click(); assert.equal(await el('bossScale').innerText(), '122%');
+    const menu = el('arenaTools').locator('summary');
+    await menu.click();
+    await el('largerBoss').click();
+    assert.equal(await el('bossScale').innerText(), '122%');
     await el('smallerBoss').click(); await el('smallerBoss').click();
     assert.equal(await el('bossScale').innerText(), '78%');
     assert.equal(await el('smallerBoss').isDisabled(), true);
     await el('largerBoss').click();
-    const normalHeight = (await el('arenaCanvas').boundingBox()).height;
-    await el('focusArena').click();
-    assert.ok((await el('arenaCanvas').boundingBox()).height > normalHeight);
-    await el('focusArena').press('Escape');
     await frame.getByRole('button', {name:/Alon ng Katahimikan/}).click();
-    await el('demo').click();
-    assert.match(await el('exchangeCount').innerText(), /Demo.*17 sa 21/);
-    await el('cueName').filter({hasText:'Alon ng Katahimikan'}).waitFor();
-    await el('cueName').filter({hasText:'3-hit combo'}).waitFor();
-    assert.equal(await hp(),460,'A skill preview shows temporary damage');
-    await el('reveal').waitFor();
-    assert.equal(await hp(),630,'Preview restores the original HP');
-    assert.equal(await el('questionPrompt').innerText(),firstPrompt);
-    assert.equal(await el('correctCount').inputValue(),'');
+    assert.equal(await el('equippedSkill').innerText(), 'Alon ng Katahimikan');
     await frame.getByRole('button', {name:/Walis Ipoipo/}).click();
+    await el('focusArena').click();
+    await frame.locator('#focusArena[aria-pressed="true"]').waitFor({state:'attached'});
+    await verifyArenaView(frame);
+    await menu.click();
+    assert.equal(await frame.locator('[data-projector-controls-slot] [data-projector-toggle]').isVisible(),true);
+    await el('focusArena').click();
+    await frame.locator('#focusArena[aria-pressed="false"]').waitFor({state:'attached'});
   }
+
+  // Use two frames of the actual rendered scene to catch any animation while pupils think.
+  await el('fightField').evaluate(() => document.fonts.ready.then(() =>
+    new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+  const still = await el('fightField').screenshot();
+  await el('answers').locator('li').first().click();
+  await page.keyboard.press('A');
+  await el('replayFight').evaluate(button => button.click());
+  await el('tally').evaluate(form => form.requestSubmit());
+  await page.waitForTimeout(240);
+  assert.ok(still.equals(await el('fightField').screenshot()), 'Both fighters wait for confirmed correct answers');
+  assert.equal(await el('fightCue').isVisible(), false);
+  assert.equal(await el('skipFight').isVisible(), false);
+  assert.equal(await hp(),630);
+
   await el('reveal').click();
+  const key = await frame.locator('#answers .is-key .letter').innerText();
   await el('correctCount').fill(String(spec.count));
+  assert.equal(await el('fightCue').isVisible(), false);
+  assert.equal(await el('skipFight').isVisible(), false);
+  assert.equal(await hp(),630);
   await el('attack').click();
   assert.equal(await el('cueName').innerText(), spec.move);
-  assert.equal(await el('focusArena').getAttribute('aria-pressed'), 'true');
   await el('tally').evaluate(form => form.requestSubmit());
+  await verifyArenaView(frame);
   await el('cueName').filter({hasText:spec.counter}).waitFor();
+  assert.equal(await frame.locator('#answers .is-key .letter').innerText(),key);
+  assert.deepEqual(await frame.locator('#answers .answer > span:nth-child(2)').allTextContents(),originalChoices);
   const damage = spec.count * 10;
   const finalCue = spec.hits > 1 ? spec.hits+'-hit combo · '+damage+' damage' : damage+' damage';
   await el('cueName').filter({hasText:finalCue}).waitFor();
   await el('next').waitFor();
   assert.equal(await hp(),630-damage);
   assert.equal(await el('questionPrompt').innerText(),firstPrompt);
-  assert.equal(await el('focusArena').getAttribute('aria-pressed'),'false');
   assert.match(await el('feedback').innerText(),new RegExp(damage+' damage'));
+  if (index === 0) {
+    await el('replayFight').click();
+    assert.equal(await el('cueName').innerText(), spec.move);
+    assert.equal(await hp(),630-damage);
+    await el('skipFight').click(); await el('next').click();
+    assert.equal(await el('replayFight').isVisible(),false);
+    await el('replayFight').evaluate(button => button.click());
+    assert.equal(await el('fightCue').isVisible(),false);
+    assert.equal(await el('reveal').isVisible(),true);
+    assert.equal(await hp(),630-damage);
+  }
 }
 
 module.exports = {verifyAnimatedEncounter};
@@ -85,7 +134,7 @@ if (require.main === module) (async () => {
           state: 'trial', canPlay: true, activated: false, remainingDays: 7,
           deviceCode: 'AV-00000000-00000000-00000000-00000000', trialEndsAt: Date.now() + 604800000
         })},
-        updater: {info: async () => ({version: '1.5.99', configured: false, config: {autoCheck: false}}), onProgress: () => () => {}}
+        updater: {info: async () => ({version: '1.5.100', configured: false, config: {autoCheck: false}}), onProgress: () => () => {}}
       };
     });
     const url = pathToFileURL(path.resolve(process.argv[2], 'game.html')).href;
@@ -135,6 +184,12 @@ if (require.main === module) (async () => {
     await frame.locator('#difficulty').selectOption('3');
     await start.click();
     assert.equal(await hp(), 120);
+    for (const viewport of [{width:1842,height:920}, {width:1024,height:600}]) {
+      await page.setViewportSize(viewport);
+      await projector.click(); await verifyArenaView(frame);
+      await projector.click(); await verifyArenaView(frame);
+    }
+    await page.setViewportSize({width:1366,height:768});
     for (const [index, correct] of [0, 1, 4, 4, 4].entries()) {
       assert.equal(await frame.locator('#questionPrompt').innerText(), prompts[index % 2], 'Imported questions follow the saved order');
       assert.deepEqual(await frame.locator('#answers .letter').allTextContents(), ['A', 'B', 'C']);
@@ -151,13 +206,20 @@ if (require.main === module) (async () => {
           assert.equal(await count.getAttribute('aria-invalid'), 'true');
           assert.equal(await hp(), before);
           assert.equal(await next.isVisible(), false);
+          assert.equal(await frame.locator('#fightCue').isVisible(), false);
         }
       }
       await count.fill(String(correct));
       assert.match(await frame.locator('#damagePreview').innerText(), new RegExp('= ' + correct * 10 + ' damage'));
       await count.press('Enter');
       await frame.locator('#tally').evaluate(form => form.requestSubmit());
-      await frame.getByRole('button', {name:'Tapusin ang galaw'}).click();
+      if (correct > 0) {
+        await frame.getByRole('button', {name:'Tapusin ang galaw'}).click();
+      } else {
+        assert.equal(await next.isVisible(),true);
+        for (const id of ['fightCue','skipFight','replayFight']) assert.equal(await frame.locator('#'+id).isVisible(),false);
+        assert.equal(await hp(),before,'Zero correct advances quietly at the same HP');
+      }
       assert.equal(await hp(), Math.max(0, before - correct * 10), 'Every correct pupil deals ten HP, with a floor of zero');
       assert.equal(await frame.locator('#feedback').innerText(), correct + ' sa 4 ang tama · ' + correct * 10 + ' damage!');
       await frame.locator('#tally').evaluate(form => form.requestSubmit());
@@ -181,7 +243,7 @@ if (require.main === module) (async () => {
       await modesButton.click(); await openBoss(); await verifyAnimatedEncounter(page, i);
     }
     assert.deepEqual(errors, []);
-    console.log('PASS: actual offline launcher, curriculum, projector, imported questions, teacher reveal, validated counts, proportional damage, double submission, victory, replay, all three school bosses, named counters, preview and arena size.');
+    console.log('PASS: actual offline launcher, curriculum, projector, imported questions, teacher reveal, validated counts, proportional damage, double submission, victory, replay, all three school bosses, named counters, full-screen questions and choices, still fighters before scoring and quiet zero rounds.');
   } finally {
     await browser.close();
   }

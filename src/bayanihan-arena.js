@@ -33,6 +33,8 @@
   const artDirectory = 'assets/bayanihan-arena/';
   const canvas = document.getElementById('arenaCanvas'),
     ctx = canvas.getContext('2d', { alpha: false });
+  const fightField = document.getElementById('fightField');
+  const fightHud = document.getElementById('fightHud');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const images = {};
   const H = 430,
@@ -50,7 +52,8 @@
     cw = 0,
     ch = 0,
     frameId = null,
-    lastDraw = -Infinity;
+    fieldHeight = H,
+    hudHeight = 0;
   let loaded = false,
     visible = false,
     layoutPaused = false,
@@ -79,6 +82,8 @@
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     W = (H * cw) / ch;
+    fieldHeight = fightField.clientHeight * H / ch;
+    hudHeight = fightHud.offsetHeight * H / ch;
   }
   function path(points, fill, stroke, width = 2, closed = true) {
     ctx.beginPath();
@@ -356,18 +361,20 @@
     ctx.restore();
   }
   function measure() {
-    const ground = H * 0.885;
-    const heroH = Math.min(H * 0.48, W * 0.225);
-    const bossH = Math.min(H * 0.64, W * 0.35) * scale;
-    const heroX = W * (W < 760 ? 0.205 : 0.226);
-    const bossX = W * (W < 760 ? 0.727 : 0.715);
+    // Leave both sets of feet above the question panel, including after a projector resize.
+    const ground = fieldHeight - Math.min(12, fieldHeight * 0.04);
+    const room = Math.max(1, ground - hudHeight - 4);
+    const heroH = Math.min(room * 0.75, W * 0.29);
+    const bossH = Math.min(room * 0.82, W * 0.365) * scale;
+    const heroX = W * 0.235;
+    const bossX = W * 0.73;
     return { ground, heroH, bossH, heroX, bossX };
   }
   function actors(t, clock, m, f) {
     const motion = reduced.matches ? 0.24 : 1,
       { ground, heroH, bossH, heroX, bossX } = m;
     const span = bossX - heroX;
-    const idle = reduced.matches ? 0 : 1;
+    const idle = f && !reduced.matches ? 1 : 0;
     let hero = {
       x: heroX,
       y: ground + idle * Math.sin(clock * 2.6) * 1.5,
@@ -427,20 +434,20 @@
     hero.tilt += motion * (-0.07 * defend - 0.08 * hCharge + 0.1 * dash);
     hero.v = 1 - 0.09 * hCharge + 0.035 * dash;
     hero.w = 1 + 0.045 * hCharge;
-    if ((t > 1.16 && t < 3.04) || (!f.damage && t >= 3.04 && t < 4.15)) hero.pose = 'guard';
+    if (t > 1.16 && t < 3.04) hero.pose = 'guard';
     if (f.damage && t >= 3.04 && t < 4.64) hero.pose = 'cast';
     return { hero, boss };
   }
-  function background(clock) {
+  function background(clock, ground) {
     const img = images.courtyard;
     if (!img) return;
-    const sc = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+    const sc = Math.max(W / img.naturalWidth, H / img.naturalHeight, (H - ground) / (img.naturalHeight * 0.30));
     const sw = W / sc,
       sh = H / sc;
     ctx.drawImage(
       img,
       (img.naturalWidth - sw) * 0.5,
-      (img.naturalHeight - sh) * 0.55,
+      clamp(img.naturalHeight * 0.70 - (ground / H) * sh, 0, img.naturalHeight - sh),
       sw,
       sh,
       -1,
@@ -453,7 +460,7 @@
     gradient.addColorStop(1, '#263c3d38');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, W, H);
-    if (reduced.matches) return;
+    if (!active || reduced.matches) return;
     for (let i = 0; i < 9; i++) {
       const xx = ((noise(i + 5) * W + clock * (6 + i * 0.6)) % (W + 30)) - 15;
       const yy = noise(i + 16) * H * 0.8 + Math.sin(clock * 0.6 + i) * 9;
@@ -715,7 +722,7 @@
     const p = unit((t - last) / 1.22),
       scale = 1 + 0.18 * (1 - unit(p / 0.18));
     const x = clamp(b.x + b.h * 0.19, 61, W - 63),
-      y = clamp(b.y - b.h * 0.72 - 22 * p, 69, H - 85);
+      y = clamp(b.y - b.h * 0.72 - 22 * p, Math.min(hudHeight + 20, fieldHeight / 2), fieldHeight - 29);
     ctx.save();
     ctx.globalAlpha = unit((1 - p) / 0.24);
     ctx.translate(x, y);
@@ -761,7 +768,7 @@
     ctx.translate(W * 0.5 + Math.sin(t * 90) * shake, H * 0.53 + Math.cos(t * 86) * shake * 0.4);
     ctx.scale(1 + zoom, 1 + zoom);
     ctx.translate(-W * 0.5, -H * 0.53);
-    background(clock);
+    background(clock, m.ground);
     if (loaded) {
       const { hero: h, boss: b } = actors(t, clock, m, f);
       shadow(h.x, m.ground + 1, h.h * 0.36, 0.29);
@@ -832,9 +839,6 @@
     } else if (time < 2.57) {
       title = 'Depensa ng klase';
       move = 'Sangga!';
-    } else if (fight.damage === 0) {
-      title = 'Walang tamang sagot';
-      move = 'Nakasangga · 0 damage';
     } else if (time < 4.68) {
       title = fight.strength === 1 ? 'Sabay-sabay! · Skill ng klase' : 'Skill ng klase';
       move = SKILLS[skillIndex].name;
@@ -887,10 +891,9 @@
     requestDraw();
   }
   function play({ correct, size, damage, from, to, onCue, onHealth, onDone }) {
-    if (active || !visible || layoutPaused) return false;
+    if (active || !visible || layoutPaused || !Number.isSafeInteger(correct) || correct <= 0 || correct > size || damage <= 0) return false;
     const strength = correct / size;
-    let hitTimes = [];
-    if (damage > 0) hitTimes = strength >= 0.8 ? [3.55, 3.91, 4.27] : strength >= 0.5 ? [3.65, 4.12] : [3.8];
+    const hitTimes = strength >= 0.8 ? [3.55, 3.91, 4.27] : strength >= 0.5 ? [3.65, 4.12] : [3.8];
     active = {
       start: performance.now(),
       correct,
@@ -927,15 +930,8 @@
       }
       updateExchange(time, fight);
     }
-    if (fight || reduced.matches || now - lastDraw >= 1000 / 30) {
-      render(now);
-      lastDraw = now;
-    }
-    if (active || !reduced.matches) requestDraw();
-  }
-  function redraw() {
-    lastDraw = -Infinity;
-    requestDraw();
+    render(now);
+    if (active) requestDraw();
   }
   function updatePlayback() {
     const now = performance.now();
@@ -948,7 +944,7 @@
     if (active && pausedAt !== null) active.start += now - pausedAt;
     pausedAt = null;
     resize();
-    redraw();
+    requestDraw();
   }
   function setVisible(value) {
     visible = value;
@@ -962,15 +958,15 @@
     bossId = boss;
     skillIndex = skill;
     victory = false;
-    redraw();
+    requestDraw();
   }
   function setSize(value) {
     scale = value;
-    redraw();
+    requestDraw();
   }
   function setVictory(value) {
     victory = value;
-    redraw();
+    requestDraw();
   }
   function toggleSound() {
     const Audio = window.AudioContext || window.webkitAudioContext;
@@ -983,7 +979,6 @@
       if (!ac) ac = new Audio();
       ac.resume().catch(() => {});
       audioOn = true;
-      sound(445, 590, 0.13, 'sine', 0.06);
     } catch {
       audioOn = false;
     }
@@ -1004,17 +999,18 @@
       );
       loaded = true;
       canvas.classList.add('art-ready');
-      redraw();
+      requestDraw();
     } catch {
       // The still illustration, move captions and HP tally also work without a canvas scene.
     }
   }
-  new ResizeObserver(() => {
+  const observer = new ResizeObserver(() => {
     resize();
-    redraw();
-  }).observe(canvas);
+    requestDraw();
+  });
+  for (const element of [canvas, fightField, fightHud]) observer.observe(element);
   document.addEventListener('visibilitychange', updatePlayback);
-  reduced.addEventListener('change', redraw);
+  reduced.addEventListener('change', requestDraw);
   window.AVBayanihanArena = {
     bosses: BOSSES,
     skills: SKILLS,

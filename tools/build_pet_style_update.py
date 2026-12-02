@@ -1,4 +1,4 @@
-"""Build v1.5.99 from the exact published v1.5.82 package."""
+"""Build v1.5.100 from the exact published v1.5.82 package."""
 import argparse
 from datetime import date
 import hashlib
@@ -10,7 +10,7 @@ import zipfile
 from tournament_assets import package_tournament, tournament_template
 from classroom_questions import add_editor_hints, add_import_hints
 
-VERSION = '1.5.99'
+VERSION = '1.5.100'
 BASE_SHA256 = 'ede5d588f50f6c336b6ed0d2dfe644700e75761ddf29c4c1ec5307c891378c2c'
 
 
@@ -150,9 +150,9 @@ def build(base, root, output):
     manifest = {'app':'ARALVERSE','version':VERSION,'published':str(date.today()),'packageType':'app',
       'downloadUrl':f'https://raw.githubusercontent.com/ebaneymar/ARALVERSE/main/{package.name}?sha256={digest}',
       'sha256':digest,'size':len(raw),'notes':[
-        'Start Game → Bayanihan Boss now includes Basura Boy, Bully Boy and Ingay Girl. Each schoolyard boss has its own animated attack, block and counterattack sequence with Bituin ng Klase.',
-        'Pick Walis Ipoipo, Kalasag ng Kabaitan or Alon ng Katahimikan. Each correct pupil still deals 10 damage. A stronger class response earns a two- or three-hit animation.',
-        'Use Demo ng laban to preview skills without spending boss HP. Buong arena and the boss size controls adjust the classroom view. After a scored attack, the teacher opens the next question.',
+        'Bayanihan Boss fills the gameplay screen. The schoolyard fighters, question and letter choices share one view, including during an attack.',
+        'Both fighters wait while pupils answer. Reveal the correct letter, count the pupils who got it right, then confirm. A positive count starts the boss attack and class counter. Zero correct records a quiet round with no HP loss.',
+        'Each correct pupil deals 10 damage. Replay a completed exchange without changing the score, or open Mga kontrol to change the boss size, class skill, sound or full-screen view.',
         'Start Game → Bayanihan Boss lets the class raise their letter answers to a projected multiple-choice question. Choose a lesson and enter the number of participating pupils.',
         'Reveal the correct choice, count the pupils who got it right, then apply the attack. Each correct pupil deals 10 damage. Zero correct deals zero damage. The teacher advances each question.',
         'Bayanihan Boss supports built-in lessons and imported or teacher-edited questions. Choose an easy, medium or hard boss scaled to the size of your class.',

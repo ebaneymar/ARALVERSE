@@ -37,27 +37,42 @@
       teacher.hidden = !active; teacher.setAttribute('aria-expanded', String(active && expanded));
     }
   }
+  function syncFullscreenControls() {
+    const doc = gameDocument;
+    const element = doc?.fullscreenElement || (doc && document.fullscreenElement === frame ? doc.documentElement : null);
+    if (element) {
+      const host = element === doc.documentElement ? doc.body : element;
+      const slot = host.querySelector('[data-projector-controls-slot]') || host;
+      if (fullscreenControls?.parentElement !== slot) {
+        fullscreenControls?.remove();
+        fullscreenControls = makeControls(doc);
+        slot.append(fullscreenControls);
+      }
+    } else {
+      fullscreenControls?.remove();
+      fullscreenControls = null;
+    }
+    paint();
+  }
   function attach() {
     const doc = frame.contentDocument;
     if (doc === gameDocument) return;
-    expanded = false; fullscreenControls = null;
+    gameDocument?.removeEventListener('fullscreenchange', syncFullscreenControls);
+    expanded = false;
     gameDocument = doc?.querySelector('#petGame,#game,#battle,#battleScreen') ? doc : null;
+    // Keep the existing activation button accessible without covering the arena's teacher controls.
+    const badge = document.getElementById('avActivationBadge1581');
+    if (badge && gameDocument?.documentElement.dataset.avMode === 'bayanihanBoss') shellControls.prepend(badge);
+    else if (badge?.parentElement === shellControls) document.body.append(badge);
     if (gameDocument) {
       doc.documentElement.dataset.avProjectorFrame = '';
       const css = doc.createElement('link'); css.rel = 'stylesheet';
       css.href = new URL('assets/classroom-projector-1593.css', document.baseURI).href;
       doc.head.prepend(css);
-      doc.addEventListener('fullscreenchange', () => {
-        fullscreenControls?.remove(); fullscreenControls = null;
-        if (doc === gameDocument && doc.fullscreenElement) {
-          fullscreenControls = makeControls(doc);
-          const host = doc.fullscreenElement === doc.documentElement ? doc.body : doc.fullscreenElement;
-          host.append(fullscreenControls);
-        }
-        paint();
-      });
+      doc.addEventListener('fullscreenchange', syncFullscreenControls);
     }
-    paint();
+    syncFullscreenControls();
   }
+  document.addEventListener('fullscreenchange', syncFullscreenControls);
   frame.addEventListener('load', attach); attach();
 })();

@@ -4,11 +4,11 @@
 
 Open **Start Game → Bayanihan Boss**, choose **Basura Boy**, **Bully Boy**, or **Ingay Girl**, enter the number of pupils answering, and choose the difficulty. The boss uses the selected lesson’s built-in questions or your imported questions.
 
-Project each question and have pupils hold up the letter of their answer. Select **Ipakita ang tamang sagot**, count the pupils holding up the correct letter, and enter the count under **Ilang bata ang tama?**. Select **Ilapat ang atake**. Each correct pupil deals 10 damage, so 12 correct pupils take 120 HP off the boss. Enter 0 if nobody was correct. Choose **Susunod na tanong** when the class is ready.
+The arena fills the gameplay screen. The question and letter choices stay at the bottom while Bituin ng Klase and the boss face each other. Ask pupils to hold up the letter of their answer.
 
-Choose **Walis Ipoipo**, **Kalasag ng Kabaitan**, or **Alon ng Katahimikan** as the class skill. The boss attacks, Bituin ng Klase blocks, and the class counterattack lands. Half the class answering correctly earns two hits. At least 80% earns three hits, with the same total damage of 10 per correct pupil.
+Select **Ipakita ang tamang sagot** to highlight the correct letter. Enter how many pupils got it right, then select **Ilapat ang atake**. Only then does the boss attack, Bituin block, and the class counterattack. Each correct pupil deals 10 damage. For example, 12 correct pupils deal 120 damage. Half the class earns a two-hit combo and at least 80% earns three hits. If nobody is correct, enter **0** and select **Itala ang 0**. Both fighters stay still and the boss keeps its HP.
 
-**Demo ng laban** previews the skills and restores the current HP and question. **Buong arena** expands the battlefield, and **Laki ng boss** changes the boss size. Use **Tapusin ang galaw** to finish an animation immediately.
+Use **Tapusin ang galaw** to skip to the outcome, **Ulitin ang galaw** to replay that round’s attack at the same score, and **Susunod na tanong** when the class is ready. Open **Mga kontrol** for boss size, sound, full screen, and the three class skills **Walis Ipoipo**, **Kalasag ng Kabaitan**, and **Alon ng Katahimikan**.
 
 ## Tournament players
 

@@ -1,6 +1,7 @@
 /* Place projector overrides before legacy theme layers so their important rules take effect while teaching. */
 @layer av-classroom-projector1593 {
 .av-projector-controls{display:flex;gap:6px;align-items:center;flex:0 0 auto}
+html body #gameShell .av-projector-controls #avActivationBadge1581{position:static!important;white-space:nowrap}
 .av-projector-controls[hidden],.av-projector-controls [hidden]{display:none!important}
 html body #gameShell .launcher-bar .av-projector-controls button[aria-pressed=true],
 html body #gameShell .launcher-bar .av-projector-controls button[aria-expanded=true]{background:#fbe9a5!important;color:#173e40!important;border-color:#e9bf51!important}

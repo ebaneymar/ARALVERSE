@@ -9,9 +9,12 @@
   let battle = null;
   let layoutOpen = false;
   const arena = window.AVBayanihanArena;
+  // The desktop launcher opens a local srcdoc. Its parent can present the frame in full screen.
+  const frame = window.frameElement;
+  const fullscreenTarget = frame?.ownerDocument.fullscreenEnabled ? frame : document.documentElement;
+  const fullscreenDocument = fullscreenTarget.ownerDocument;
   const scales = [0.78, 1, 1.22];
   let selectedBoss = 0, selectedSkill = 0, scaleIndex = 1;
-  let playing = false, expanded = false, restoreReadingView = false;
   const selected = () => arena.bosses[selectedBoss];
 
   function showCue(kind, move, tone = 'ally') {
@@ -22,22 +25,25 @@
   }
 
   function paintControls() {
+    const phase = battle?.phase;
+    const playing = phase === 'fighting';
     byId('bossScale').value = Math.round(scales[scaleIndex] * 100) + '%';
     byId('smallerBoss').disabled = scaleIndex === 0;
     byId('largerBoss').disabled = scaleIndex === scales.length - 1;
-    byId('demo').textContent = playing ? 'Tapusin ang galaw' : 'Demo ng laban';
-    byId('demo').disabled = !playing && battle?.hp === 0;
-    byId('focusArena').setAttribute('aria-pressed', String(expanded));
-    byId('focusArena').textContent = expanded ? 'Ibalik ang tanong' : 'Buong arena';
-    const canAttack = battle?.phase === 'count' && countValue() !== null;
-    const canAdvance = battle?.phase === 'scored';
-    byId('arenaAction').hidden = !expanded || playing || !(canAttack || canAdvance);
-    byId('arenaAction').textContent = canAdvance ? byId('next').textContent : 'Ilapat ang atake';
+    byId('reveal').hidden = phase !== 'question';
+    byId('tally').hidden = phase !== 'count';
+    countField.disabled = phase !== 'count';
+    byId('attack').disabled = phase !== 'count';
+    byId('attack').textContent = phase === 'count' && countValue() === 0 ? 'Itala ang 0' : 'Ilapat ang atake';
+    byId('next').hidden = phase !== 'scored';
+    byId('next').textContent = battle?.hp === 0 ? 'Tingnan ang resulta' : 'Susunod na tanong';
+    byId('skipFight').hidden = !playing;
+    byId('replayFight').hidden = phase !== 'scored' || !battle?.exchange;
     byId('classSkills').querySelectorAll('button').forEach((button, i) => {
       button.setAttribute('aria-pressed', String(i === selectedSkill));
-      button.disabled = playing || battle?.hp === 0;
+      button.disabled = playing || phase === 'scored';
     });
-    for (const id of ['reveal', 'next', 'attack', 'correctCount']) byId(id).disabled = playing;
+    byId('equippedSkill').textContent = arena.skills[selectedSkill].name;
   }
 
   function selectBoss(index) {
@@ -87,7 +93,7 @@
       icon.setAttribute('aria-hidden', 'true');
       button.append(icon, document.createTextNode(skill.name));
       button.addEventListener('click', () => {
-        if (layoutOpen || playing || !battle || battle.hp === 0) return;
+        if (layoutOpen || !['question', 'count'].includes(battle?.phase)) return;
         selectedSkill = index;
         arena.setFighters(selectedBoss, selectedSkill);
         paintControls();
@@ -97,11 +103,12 @@
     selectBoss(selectedBoss);
   }
 
-  function focusArena(on) {
-    expanded = on;
-    document.body.classList.toggle('arena-focus', on);
-    if (on) window.scrollTo(0, 0);
-    paintControls();
+  function syncFullscreen() {
+    const fullscreen = fullscreenDocument.fullscreenElement === fullscreenTarget;
+    const button = byId('focusArena');
+    button.hidden = !fullscreenDocument.fullscreenEnabled && !fullscreen;
+    button.setAttribute('aria-pressed', String(fullscreen));
+    button.textContent = fullscreen ? 'Lumabas sa buong screen' : 'Buong screen';
   }
 
   function changeScale(delta) {
@@ -111,7 +118,6 @@
     byId('battleArena').style.setProperty('--boss-scale', scales[scaleIndex]);
     paintControls();
   }
-
 
   function suggestedSize() {
     try {
@@ -133,6 +139,7 @@
       element.hidden = element.id !== screen;
       element.classList.toggle('active', element.id === screen);
     });
+    document.body.classList.toggle('in-battle', screen === 'game');
     arena.setVisible(screen === 'game');
     window.scrollTo(0, 0);
   }
@@ -155,6 +162,7 @@
     battle.card = card;
     battle.round++;
     battle.phase = 'question';
+    battle.exchange = null;
     const {question, choices} = card;
     byId('roundLabel').textContent = 'Tanong ' + battle.round + ' · ' + battle.size + ' mag-aaral';
     byId('questionPrompt').textContent = question.prompt;
@@ -176,16 +184,18 @@
       tile.append(letter, text);
       return tile;
     });
-    byId('answers').replaceChildren(...tiles);
+    const answers = byId('answers');
+    answers.style.setProperty('--answer-columns', Math.min(choices.length, 4));
+    answers.style.setProperty('--small-answer-columns', Math.min(choices.length, 2));
+    answers.replaceChildren(...tiles);
+    answers.scrollTop = 0;
+    byId('promptScroll').scrollTop = 0;
     byId('feedback').textContent = 'Itaas ang titik ng inyong sagot.';
     countField.value = '';
     countField.removeAttribute('aria-invalid');
     byId('damagePreview').textContent = '';
     byId('roundError').textContent = '';
-    byId('tally').hidden = true;
-    byId('next').hidden = true;
-    byId('next').textContent = 'Susunod na tanong';
-    byId('reveal').hidden = false;
+    byId('exchangeCount').hidden = true;
     showCue('', '');
     arena.setVictory(false);
     paintControls();
@@ -218,9 +228,9 @@
   }
 
   function reveal() {
-    if (layoutOpen || playing || battle?.phase !== 'question') return;
+    if (layoutOpen || battle?.phase !== 'question') return;
     battle.phase = 'count';
-    const {key, choices} = battle.card;
+    const {key} = battle.card;
     const tile = byId('answers').children[key];
     tile.classList.add('is-key');
     const mark = document.createElement('span');
@@ -228,11 +238,9 @@
     mark.setAttribute('aria-hidden', 'true');
     mark.textContent = '✓';
     tile.append(mark);
-    byId('feedback').textContent = 'Tamang sagot — ' + String.fromCharCode(65 + key) + '. ' + choices[key];
-    byId('reveal').hidden = true;
-    byId('tally').hidden = false;
-    countField.focus();
+    byId('feedback').textContent = 'Tamang sagot · ' + String.fromCharCode(65 + key);
     paintControls();
+    countField.focus({preventScroll:true});
   }
 
   function countValue() {
@@ -241,7 +249,7 @@
   }
 
   function showPreview() {
-    if (playing || battle?.phase !== 'count') return;
+    if (battle?.phase !== 'count') return;
     const count = countValue();
     byId('damagePreview').textContent = count === null ? '' : count + ' × ' + damagePerPupil + ' = ' + count * damagePerPupil + ' damage';
     countField.removeAttribute('aria-invalid');
@@ -249,56 +257,40 @@
     paintControls();
   }
 
-  function runExchange(count, demo) {
-    const current = battle;
-    const from = current.hp;
-    const damage = count * damagePerPupil;
-    const to = Math.max(0, from - damage);
-    const previousFocus = document.activeElement;
-    if (!demo) {
-      // Score once on submission. Animation, skip and preview never apply damage themselves.
-      current.phase = 'fighting';
-      current.hp = to;
-      current.totalCorrect += count;
-    }
-    playing = true;
-    restoreReadingView = !expanded;
-    focusArena(true);
-    byId('exchangeCount').textContent = (demo ? 'Demo · ' : '') + count + ' sa ' + current.size + ' ang tama';
-    byId('exchangeCount').hidden = false;
-    byId('demo').focus({preventScroll:true});
+  function finishScoring() {
+    battle.phase = 'scored';
+    byId('exchangeCount').hidden = true;
+    paintHealth();
+    arena.setVictory(battle.hp === 0);
+    showCue(battle.hp === 0 ? 'Panalo ang klase' : '', battle.hp === 0 ? selected().clear : '');
+    paintControls();
+    byId('next').focus({preventScroll:true});
+  }
 
-    function complete() {
-      if (battle !== current || !playing) return;
-      playing = false;
-      byId('exchangeCount').hidden = true;
-      if (!demo) {
-        current.phase = 'scored';
-        byId('feedback').textContent = count + ' sa ' + current.size + ' ang tama · ' + damage + ' damage!';
-        byId('tally').hidden = true;
-        byId('next').textContent = current.hp === 0 ? 'Tingnan ang resulta' : 'Susunod na tanong';
-        byId('next').hidden = false;
-      }
-      paintHealth();
-      arena.setVictory(current.hp === 0);
-      showCue(current.hp === 0 ? 'Panalo ang klase' : '', current.hp === 0 ? selected().clear : '');
-      if (restoreReadingView) focusArena(false);
-      restoreReadingView = false;
-      paintControls();
-      if (expanded) {
-        (byId('arenaAction').hidden ? byId('demo') : byId('arenaAction')).focus({preventScroll:true});
-      } else if (!demo) {
-        byId('next').focus({preventScroll:true});
-      } else if (previousFocus?.isConnected) {
-        previousFocus.focus({preventScroll:true});
-      }
-    }
-    if (!arena.play({correct:count, size:current.size, damage, from, to, onHealth:paintHealth, onCue:showCue, onDone:complete})) complete();
+  function playScoredExchange(replay) {
+    const current = battle;
+    // Only a confirmed positive tally can create an exchange for this question.
+    if (layoutOpen || current?.phase !== 'scored' || !current.exchange) return;
+    const exchange = current.exchange;
+    current.phase = 'fighting';
+    byId('arenaTools').open = false;
+    byId('exchangeCount').textContent = (replay ? 'Ulit · ' : '') + exchange.correct + ' sa ' + current.size + ' ang tama';
+    byId('exchangeCount').hidden = false;
+    paintControls();
+    byId('skipFight').focus({preventScroll:true});
+    const complete = () => {
+      if (battle === current && current.phase === 'fighting') finishScoring();
+    };
+    if (!arena.play({
+      ...exchange, size:current.size, onCue:showCue,
+      onHealth:value => { if (!replay) paintHealth(value); },
+      onDone:complete
+    })) complete();
   }
 
   function applyAttack(event) {
     event.preventDefault();
-    if (layoutOpen || playing || battle?.phase !== 'count') return;
+    if (layoutOpen || battle?.phase !== 'count') return;
     const count = countValue();
     if (count === null) {
       byId('roundError').textContent = 'Maglagay ng buong bilang mula 0 hanggang ' + battle.size + '.';
@@ -307,12 +299,22 @@
       return;
     }
     byId('roundError').textContent = '';
-    runExchange(count, false);
+    const from = battle.hp;
+    const damage = count * damagePerPupil;
+    battle.hp = Math.max(0, from - damage);
+    battle.totalCorrect += count;
+    byId('feedback').textContent = count + ' sa ' + battle.size + ' ang tama · ' + damage + ' damage!';
+    if (count === 0) {
+      finishScoring();
+      return;
+    }
+    battle.exchange = {correct:count, damage, from, to:battle.hp};
+    battle.phase = 'scored';
+    playScoredExchange(false);
   }
 
   function advance() {
-    if (layoutOpen || playing || battle?.phase !== 'scored') return;
-    if (expanded) focusArena(false);
+    if (layoutOpen || battle?.phase !== 'scored') return;
     if (battle.hp === 0) {
       battle.phase = 'finished';
       byId('summary').textContent = 'Nakakuha ang klase ng ' + battle.totalCorrect + ' tamang sagot sa ' + battle.round + ' tanong.';
@@ -341,30 +343,34 @@
     byId('sound').setAttribute('aria-pressed', String(enabled));
     byId('sound').textContent = 'Tunog ' + (enabled ? 'on' : 'off');
   });
-  function toggleView() {
-    if (layoutOpen || !battle) return;
-    restoreReadingView = false;
-    focusArena(!expanded);
-  }
-  byId('focusArena').addEventListener('click', toggleView);
+  const tools = byId('arenaTools');
+  document.addEventListener('pointerdown', event => {
+    if (tools.open && !tools.contains(event.target)) tools.open = false;
+  });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && expanded && !layoutOpen) {
-      event.preventDefault();
-      toggleView();
+    if (event.key === 'Escape' && tools.open) {
+      tools.open = false;
+      tools.querySelector('summary').focus({preventScroll:true});
     }
   });
-  byId('demo').addEventListener('click', () => {
+  byId('focusArena').addEventListener('click', async () => {
     if (layoutOpen || !battle) return;
-    if (playing) {arena.finish(); return;}
-    if (battle.hp === 0) return;
-    const count = countValue() ?? Math.round(battle.size * .81);
-    runExchange(count, true);
+    tools.open = false;
+    try {
+      if (fullscreenDocument.fullscreenElement === fullscreenTarget) await fullscreenDocument.exitFullscreen();
+      else await fullscreenTarget.requestFullscreen();
+    } catch {
+      byId('roundError').textContent = 'Hindi mabuksan ang buong screen sa window na ito.';
+    }
+    syncFullscreen();
   });
-  byId('arenaAction').addEventListener('click', () => {
-    if (layoutOpen || playing || !expanded) return;
-    if (battle?.phase === 'count') byId('tally').requestSubmit();
-    else advance();
+  fullscreenDocument.addEventListener('fullscreenchange', syncFullscreen);
+  window.addEventListener('pagehide', () => fullscreenDocument.removeEventListener('fullscreenchange', syncFullscreen), {once:true});
+  syncFullscreen();
+  byId('skipFight').addEventListener('click', () => {
+    if (!layoutOpen && battle?.phase === 'fighting') arena.finish();
   });
+  byId('replayFight').addEventListener('click', () => playScoredExchange(true));
   byId('again').addEventListener('click', () => {
     if (layoutOpen || battle?.phase !== 'finished') return;
     battle = null;
