@@ -15,11 +15,17 @@ __BAYANIHAN_CURRICULUM__
 <body>
 <main>
   <section id="setup" class="screen active" aria-labelledby="setupTitle">
-    <header class="arena welcome">
-      <div><h1 id="setupTitle">Bayanihan Boss</h1><p>Itaas ang sagot! Bawat batang tama ay bawas na <strong>10 HP</strong> sa boss.</p></div>
-      <img class="boss-sprite" src="assets/bayanihan-cloud.webp" alt="Boss na ulap na may kidlat">
+    <header class="welcome">
+      <div class="welcome-copy">
+        <p class="eyebrow">ARALVERSE</p>
+        <h1 id="setupTitle">Bayanihan Boss</h1>
+        <p>Itaas ang sagot! Bawat batang tama ay bawas na <strong>10 HP</strong> sa boss.</p>
+        <p class="signature"><strong id="setupBossName">Basura Boy</strong><span id="setupBossMove">Buhawi ng Basura</span></p>
+      </div>
+      <img id="setupBossSprite" class="welcome-sprite" src="assets/bayanihan-arena/trash-idle.webp" alt="">
     </header>
-    <form id="setupForm" class="paper" novalidate>
+    <form id="setupForm" class="paper setup-paper" novalidate>
+      <fieldset class="boss-picker"><legend>Pumili ng boss</legend><div id="bossChoices"></div></fieldset>
       <p id="lesson"></p>
       <div class="settings-grid">
         <label for="classSize">Ilang bata ang sasagot?
@@ -41,42 +47,72 @@ __BAYANIHAN_CURRICULUM__
   </section>
 
   <section id="game" class="screen" aria-labelledby="battleTitle" hidden>
-    <header class="arena battle-head">
-      <div><p id="roundLabel"></p><h1 id="battleTitle">Bayanihan Boss</h1>
-        <div class="boss-health"><progress id="bossHp" aria-label="HP ng boss" value="1" max="1"></progress><strong id="hpText"></strong></div>
-      </div>
-      <img class="boss-sprite" id="bossSprite" src="assets/bayanihan-cloud.webp" alt="">
-    </header>
-    <section class="paper question-area" aria-labelledby="questionPrompt">
-      <h2 id="questionPrompt" tabindex="-1"></h2>
-      <div id="equation" class="visual"></div>
-      <ol id="answers" aria-label="Mga pagpipilian"></ol>
-    </section>
-    <section class="paper teacher" aria-label="Kontrol ng guro">
-      <p id="feedback" role="status" aria-live="polite" tabindex="-1"></p>
-      <button id="reveal" class="action" type="button">Ipakita ang tamang sagot</button>
-      <form id="tally" novalidate hidden>
-        <label for="correctCount">Ilang bata ang tama?</label>
-        <div class="count-row">
-          <input id="correctCount" type="number" inputmode="numeric" min="0" step="1" required autocomplete="off" aria-describedby="countRange">
-          <span id="countRange"></span><output id="damagePreview" for="correctCount"></output>
-          <button id="attack" class="action" type="submit">Ilapat ang atake</button>
+    <div id="battleArena" class="battle-arena">
+      <div class="stage">
+        <canvas id="arenaCanvas" role="img" aria-label="Laban sa bakuran ng paaralan"></canvas>
+        <div class="fallback-fighters" aria-hidden="true">
+          <img src="assets/bayanihan-arena/hero-idle.webp" alt="">
+          <img id="bossSprite" src="assets/bayanihan-arena/trash-idle.webp" alt="">
         </div>
-      </form>
-      <p id="roundError" class="error" role="alert"></p>
-      <button id="next" class="action" type="button" hidden>Susunod na tanong</button>
-    </section>
+        <header class="fight-hud">
+          <div class="hero-tag"><span class="crest" aria-hidden="true">✦</span><div><small>Kampeon ng klase</small><strong>Bituin ng Klase</strong></div></div>
+          <div class="boss-health"><small>Boss HP</small><div class="hp-line"><h1 id="battleTitle"></h1><span id="hpText"></span></div>
+            <progress id="bossHp" aria-label="HP ng boss" value="1" max="1"></progress>
+          </div>
+        </header>
+        <span id="exchangeCount" hidden></span>
+        <div id="fightCue" role="status" aria-live="polite" aria-atomic="true" hidden>
+          <small id="cueKind"></small><strong id="cueName"></strong>
+        </div>
+      </div>
+      <div class="arena-tools" aria-label="Kontrol ng arena">
+        <div class="move-name"><small>Skill ng boss</small><strong id="bossMove"></strong></div>
+        <div class="scale-tools"><span>Laki ng boss</span>
+          <button id="smallerBoss" type="button" aria-label="Paliitin ang boss">−</button>
+          <output id="bossScale" aria-live="polite">100%</output>
+          <button id="largerBoss" type="button" aria-label="Palakihin ang boss">+</button>
+        </div>
+        <button id="sound" type="button" aria-label="Tunog" aria-pressed="false">Tunog off</button>
+        <button id="demo" type="button">Demo ng laban</button>
+        <button id="arenaAction" type="button" hidden></button>
+        <button id="focusArena" type="button" aria-pressed="false">Buong arena</button>
+      </div>
+    </div>
+    <div class="battle-desk">
+      <section class="paper question-area" aria-labelledby="questionPrompt">
+        <p id="roundLabel" class="eyebrow"></p>
+        <h2 id="questionPrompt" tabindex="-1"></h2>
+        <div id="equation" class="visual"></div>
+        <ol id="answers" aria-label="Mga pagpipilian"></ol>
+      </section>
+      <section class="paper teacher" aria-label="Kontrol ng guro">
+        <fieldset class="skill-picker"><legend>Skill ng klase</legend><div id="classSkills"></div></fieldset>
+        <p id="feedback" role="status" aria-live="polite" tabindex="-1"></p>
+        <button id="reveal" class="action" type="button">Ipakita ang tamang sagot</button>
+        <form id="tally" novalidate hidden>
+          <label for="correctCount">Ilang bata ang tama?</label>
+          <div class="count-row">
+            <input id="correctCount" type="number" inputmode="numeric" min="0" step="1" required autocomplete="off" aria-describedby="countRange">
+            <span id="countRange"></span><output id="damagePreview" for="correctCount"></output>
+            <button id="attack" class="action" type="submit">Ilapat ang atake</button>
+          </div>
+        </form>
+        <p id="roundError" class="error" role="alert"></p>
+        <button id="next" class="action" type="button" hidden>Susunod na tanong</button>
+      </section>
+    </div>
   </section>
 
   <section id="result" class="screen" aria-labelledby="resultTitle" hidden>
-    <header class="arena welcome">
-      <div><h1 id="resultTitle" tabindex="-1">Panalo ang klase!</h1><p>Natalo ninyo ang Bayanihan Boss.</p></div>
-      <img class="boss-sprite" src="assets/bayanihan-cloud.webp" alt="">
+    <header class="welcome">
+      <div class="welcome-copy"><p class="eyebrow">Bayanihan Boss</p><h1 id="resultTitle" tabindex="-1">Panalo ang klase!</h1><p id="victoryMessage"></p></div>
+      <img id="resultSprite" class="welcome-sprite" alt="">
     </header>
     <div class="paper"><p id="summary"></p><button id="again" type="button" class="action">Maglaro muli</button></div>
   </section>
 </main>
 <script src="assets/single-player-questions-1582.js"></script>
+<script src="assets/bayanihan-arena.js"></script>
 <script src="assets/bayanihan-boss.js"></script>
 </body>
 </html>

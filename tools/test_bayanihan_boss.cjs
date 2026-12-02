@@ -3,9 +3,72 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
-const {chromium} = require(process.env.ARALVERSE_PLAYWRIGHT || 'playwright');
 
-(async () => {
+const encounters = [
+  {name:'Basura Boy', move:'Buhawi ng Basura', counter:'Walis Ipoipo', count:17, hits:3},
+  {name:'Bully Boy', move:'Suntok ng Panunukso', counter:'Kalasag ng Kabaitan', count:12, hits:2},
+  {name:'Ingay Girl', move:'Sigaw-Sabog', counter:'Alon ng Katahimikan', count:3, hits:1}
+];
+
+async function verifyAnimatedEncounter(page, index) {
+  const frame = page.frameLocator('#gameFrame');
+  const el = id => frame.locator('#' + id);
+  const spec = encounters[index];
+  await el('bossChoices').locator('label').filter({hasText:spec.name}).click();
+  await el('classSize').fill('21');
+  await el('difficulty').selectOption('3');
+  await frame.locator('#questionTools select').selectOption('builtin');
+  await el('start').click();
+  await frame.locator('#arenaCanvas.art-ready').waitFor();
+  const hp = () => el('bossHp').evaluate(bar => bar.value);
+  assert.equal(await hp(), 630);
+  assert.equal(await el('battleTitle').innerText(), spec.name);
+  assert.equal(await el('bossMove').innerText(), spec.move);
+  assert.match(await frame.locator('#classSkills button[aria-pressed="true"]').innerText(), new RegExp(spec.counter));
+  const firstPrompt = await el('questionPrompt').innerText();
+  if (index === 0) {
+    await el('largerBoss').click(); assert.equal(await el('bossScale').innerText(), '122%');
+    await el('smallerBoss').click(); await el('smallerBoss').click();
+    assert.equal(await el('bossScale').innerText(), '78%');
+    assert.equal(await el('smallerBoss').isDisabled(), true);
+    await el('largerBoss').click();
+    const normalHeight = (await el('arenaCanvas').boundingBox()).height;
+    await el('focusArena').click();
+    assert.ok((await el('arenaCanvas').boundingBox()).height > normalHeight);
+    await el('focusArena').press('Escape');
+    await frame.getByRole('button', {name:/Alon ng Katahimikan/}).click();
+    await el('demo').click();
+    assert.match(await el('exchangeCount').innerText(), /Demo.*17 sa 21/);
+    await el('cueName').filter({hasText:'Alon ng Katahimikan'}).waitFor();
+    await el('cueName').filter({hasText:'3-hit combo'}).waitFor();
+    assert.equal(await hp(),460,'A skill preview shows temporary damage');
+    await el('reveal').waitFor();
+    assert.equal(await hp(),630,'Preview restores the original HP');
+    assert.equal(await el('questionPrompt').innerText(),firstPrompt);
+    assert.equal(await el('correctCount').inputValue(),'');
+    await frame.getByRole('button', {name:/Walis Ipoipo/}).click();
+  }
+  await el('reveal').click();
+  await el('correctCount').fill(String(spec.count));
+  await el('attack').click();
+  assert.equal(await el('cueName').innerText(), spec.move);
+  assert.equal(await el('focusArena').getAttribute('aria-pressed'), 'true');
+  await el('tally').evaluate(form => form.requestSubmit());
+  await el('cueName').filter({hasText:spec.counter}).waitFor();
+  const damage = spec.count * 10;
+  const finalCue = spec.hits > 1 ? spec.hits+'-hit combo · '+damage+' damage' : damage+' damage';
+  await el('cueName').filter({hasText:finalCue}).waitFor();
+  await el('next').waitFor();
+  assert.equal(await hp(),630-damage);
+  assert.equal(await el('questionPrompt').innerText(),firstPrompt);
+  assert.equal(await el('focusArena').getAttribute('aria-pressed'),'false');
+  assert.match(await el('feedback').innerText(),new RegExp(damage+' damage'));
+}
+
+module.exports = {verifyAnimatedEncounter};
+
+if (require.main === module) (async () => {
+  const {chromium} = require(process.env.ARALVERSE_PLAYWRIGHT || 'playwright');
   const browser = await chromium.launch({
     headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'],
     ...(process.env.ARALVERSE_BROWSER ? {executablePath: process.env.ARALVERSE_BROWSER} : {})
@@ -22,7 +85,7 @@ const {chromium} = require(process.env.ARALVERSE_PLAYWRIGHT || 'playwright');
           state: 'trial', canPlay: true, activated: false, remainingDays: 7,
           deviceCode: 'AV-00000000-00000000-00000000-00000000', trialEndsAt: Date.now() + 604800000
         })},
-        updater: {info: async () => ({version: '1.5.98', configured: false, config: {autoCheck: false}}), onProgress: () => () => {}}
+        updater: {info: async () => ({version: '1.5.99', configured: false, config: {autoCheck: false}}), onProgress: () => () => {}}
       };
     });
     const url = pathToFileURL(path.resolve(process.argv[2], 'game.html')).href;
@@ -93,6 +156,8 @@ const {chromium} = require(process.env.ARALVERSE_PLAYWRIGHT || 'playwright');
       await count.fill(String(correct));
       assert.match(await frame.locator('#damagePreview').innerText(), new RegExp('= ' + correct * 10 + ' damage'));
       await count.press('Enter');
+      await frame.locator('#tally').evaluate(form => form.requestSubmit());
+      await frame.getByRole('button', {name:'Tapusin ang galaw'}).click();
       assert.equal(await hp(), Math.max(0, before - correct * 10), 'Every correct pupil deals ten HP, with a floor of zero');
       assert.equal(await frame.locator('#feedback').innerText(), correct + ' sa 4 ang tama · ' + correct * 10 + ' damage!');
       await frame.locator('#tally').evaluate(form => form.requestSubmit());
@@ -109,9 +174,14 @@ const {chromium} = require(process.env.ARALVERSE_PLAYWRIGHT || 'playwright');
     await reveal.click(); await count.fill('12');
     assert.match(await frame.locator('#damagePreview').innerText(), /12 × 10 = 120 damage/);
     if (process.env.ARALVERSE_BAYANIHAN_SCREENSHOT) await page.screenshot({path: process.env.ARALVERSE_BAYANIHAN_SCREENSHOT});
-    await frame.locator('#attack').click(); assert.equal(await hp(), 1280);
+    await frame.locator('#attack').click();
+    await frame.getByRole('button', {name:'Tapusin ang galaw'}).click();
+    assert.equal(await hp(), 1280);
+    for (let i = 0; i < encounters.length; i++) {
+      await modesButton.click(); await openBoss(); await verifyAnimatedEncounter(page, i);
+    }
     assert.deepEqual(errors, []);
-    console.log('PASS: actual offline launcher, curriculum, projector, imported questions, teacher reveal, validated counts, proportional damage, double submission, victory and replay.');
+    console.log('PASS: actual offline launcher, curriculum, projector, imported questions, teacher reveal, validated counts, proportional damage, double submission, victory, replay, all three school bosses, named counters, preview and arena size.');
   } finally {
     await browser.close();
   }

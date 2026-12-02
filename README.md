@@ -2,9 +2,13 @@
 
 ## Bayanihan Boss
 
-Open **Start Game → Bayanihan Boss**, enter the number of pupils answering, and choose the difficulty. The boss uses the selected lesson’s built-in questions or your imported questions.
+Open **Start Game → Bayanihan Boss**, choose **Basura Boy**, **Bully Boy**, or **Ingay Girl**, enter the number of pupils answering, and choose the difficulty. The boss uses the selected lesson’s built-in questions or your imported questions.
 
 Project each question and have pupils hold up the letter of their answer. Select **Ipakita ang tamang sagot**, count the pupils holding up the correct letter, and enter the count under **Ilang bata ang tama?**. Select **Ilapat ang atake**. Each correct pupil deals 10 damage, so 12 correct pupils take 120 HP off the boss. Enter 0 if nobody was correct. Choose **Susunod na tanong** when the class is ready.
+
+Choose **Walis Ipoipo**, **Kalasag ng Kabaitan**, or **Alon ng Katahimikan** as the class skill. The boss attacks, Bituin ng Klase blocks, and the class counterattack lands. Half the class answering correctly earns two hits. At least 80% earns three hits, with the same total damage of 10 per correct pupil.
+
+**Demo ng laban** previews the skills and restores the current HP and question. **Buong arena** expands the battlefield, and **Laki ng boss** changes the boss size. Use **Tapusin ang galaw** to finish an animation immediately.
 
 ## Tournament players
 

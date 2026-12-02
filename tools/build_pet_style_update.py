@@ -1,4 +1,4 @@
-"""Build v1.5.98 from the exact published v1.5.82 package."""
+"""Build v1.5.99 from the exact published v1.5.82 package."""
 import argparse
 from datetime import date
 import hashlib
@@ -10,7 +10,7 @@ import zipfile
 from tournament_assets import package_tournament, tournament_template
 from classroom_questions import add_editor_hints, add_import_hints
 
-VERSION = '1.5.98'
+VERSION = '1.5.99'
 BASE_SHA256 = 'ede5d588f50f6c336b6ed0d2dfe644700e75761ddf29c4c1ec5307c891378c2c'
 
 
@@ -41,13 +41,13 @@ def add_bayanihan_boss(game, root, files):
     packed = encode({'avPacked1540': True, 'template': template})
     game = once(game, 'const BOSS_SOURCE = ', 'const BAYANIHAN_BOSS_SOURCE = ' + packed + ';\nconst BOSS_SOURCE = ')
     tile = '''<button type="button" class="mode-card" id="bayanihanBossMode" style="--av-i:3" onclick="launchGame('bayanihanBoss')">
-        <span class="mode-art" aria-hidden="true"><img src="assets/bayanihan-cloud.webp" alt=""></span>
-        <strong>BAYANIHAN BOSS</strong><small>Itaas ang sagot. Bawat batang tama ay 10 damage sa boss.</small>
+        <span class="mode-art" aria-hidden="true"><img src="assets/bayanihan-arena/trash-idle.webp" alt=""></span>
+        <strong>BAYANIHAN BOSS</strong><small>Pumili ng boss. Bawat batang tama ay 10 damage sa boss.</small>
         <span class="mode-play">PLAY →</span></button>'''
     marker = '<button class="mode-card boss-card"'
     game = once(game, marker, tile + '\n      ' + marker)
     styles = '''<style>
-#modeMenu #bayanihanBossMode .mode-art{position:relative;background:radial-gradient(ellipse at center,#4e617f,#202b4d)!important;overflow:hidden}
+#modeMenu #bayanihanBossMode .mode-art{position:relative;background:linear-gradient(90deg,#193a453b,#183a4675),url("assets/bayanihan-arena/courtyard.webp") center 55%/cover!important;overflow:hidden}
 #modeMenu #bayanihanBossMode .mode-art img{display:block;width:100%;height:100%;object-fit:contain}
 </style>'''
     game = once(game, '</head>', styles + '\n</head>')
@@ -58,9 +58,11 @@ def add_bayanihan_boss(game, root, files):
     ]:
         existing = prefix + ('mode==="petFeeding"?' if prefix == 'const modeName=' else 'mode === "petFeeding" ?')
         game = once(game, existing, prefix + branch + existing[len(prefix):])
-    for name in ('bayanihan-boss.js', 'bayanihan-boss.css'):
+    for name in ('bayanihan-boss.js', 'bayanihan-boss.css', 'bayanihan-arena.js'):
         files['app/assets/' + name] = (root / 'src' / name).read_bytes()
-    files['app/assets/bayanihan-cloud.webp'] = (root / 'src/assets/bayanihan-cloud.webp').read_bytes()
+    art = root / 'src/assets/bayanihan-arena'
+    for asset in sorted(art.glob('*.webp')):
+        files['app/assets/bayanihan-arena/' + asset.name] = asset.read_bytes()
     return game
 
 
@@ -148,6 +150,9 @@ def build(base, root, output):
     manifest = {'app':'ARALVERSE','version':VERSION,'published':str(date.today()),'packageType':'app',
       'downloadUrl':f'https://raw.githubusercontent.com/ebaneymar/ARALVERSE/main/{package.name}?sha256={digest}',
       'sha256':digest,'size':len(raw),'notes':[
+        'Start Game → Bayanihan Boss now includes Basura Boy, Bully Boy and Ingay Girl. Each schoolyard boss has its own animated attack, block and counterattack sequence with Bituin ng Klase.',
+        'Pick Walis Ipoipo, Kalasag ng Kabaitan or Alon ng Katahimikan. Each correct pupil still deals 10 damage. A stronger class response earns a two- or three-hit animation.',
+        'Use Demo ng laban to preview skills without spending boss HP. Buong arena and the boss size controls adjust the classroom view. After a scored attack, the teacher opens the next question.',
         'Start Game → Bayanihan Boss lets the class raise their letter answers to a projected multiple-choice question. Choose a lesson and enter the number of participating pupils.',
         'Reveal the correct choice, count the pupils who got it right, then apply the attack. Each correct pupil deals 10 damage. Zero correct deals zero damage. The teacher advances each question.',
         'Bayanihan Boss supports built-in lessons and imported or teacher-edited questions. Choose an easy, medium or hard boss scaled to the size of your class.',

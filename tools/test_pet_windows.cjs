@@ -88,8 +88,10 @@ const {_electron:electron}=require('./windows/node_modules/playwright');
   }
   await page.locator('[data-projector-toggle]').click();
   await require('./test_tournament_faces.cjs').verifyTournament(page);
+  await page.evaluate(()=>launchGame('bayanihanBoss'));
+  await require('./test_bayanihan_boss.cjs').verifyAnimatedEncounter(page,2);
   await running.close();running=null;
-  console.log('PASS: real Windows EXE opens, feeds/grows, uses saved question order, layouts, fonts and bulk deletion, shows projector and clues, celebrates, reviews and persists teacher preferences.');
+  console.log('PASS: real Windows EXE opens, feeds/grows, uses saved question order, layouts, fonts and bulk deletion, shows projector and clues, celebrates, reviews, persists teacher preferences and plays the animated school boss encounter.');
  }finally{
   if(running)await running.close().catch(()=>{});
   // Windows may retain a short-lived handle after Electron has exited.
