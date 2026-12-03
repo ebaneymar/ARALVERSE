@@ -32,7 +32,6 @@
   #battle #arena .av-tourney-cue {position:absolute;top:clamp(40px,7vh,75px);left:50%;transform:translateX(-50%);z-index:5;max-width:36%;padding:5px 16px;border:1px solid var(--element,#ffde82);border-radius:13px;background:#122c37f5;box-shadow:0 3px 11px #102f3a55;color:#fff4be;text-align:center;pointer-events:none;font:900 clamp(13px,1.6vw,25px)/1.05 'Segoe UI',Arial,sans-serif}
   #battle #arena .av-tourney-cue small {display:block;color:#b9efe7;font:700 clamp(10px,.9vw,14px)/1.2 'Segoe UI',Arial,sans-serif;margin-bottom:2px}
   #battle #arena .av-tourney-cue[hidden] {display:none!important}
-  #battle #arena .av-battle-stats1567 {top:auto!important;bottom:1%!important}
 }
 @media(max-width:650px) {
   #battle #arena .av-tourney-cue {top:102px;max-width:70%}
