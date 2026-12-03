@@ -1,4 +1,4 @@
-"""Build v1.5.100 from the exact published v1.5.82 package."""
+"""Build v1.5.101 from the exact published v1.5.82 package."""
 import argparse
 from datetime import date
 import hashlib
@@ -10,7 +10,7 @@ import zipfile
 from tournament_assets import package_tournament, tournament_template
 from classroom_questions import add_editor_hints, add_import_hints
 
-VERSION = '1.5.100'
+VERSION = '1.5.101'
 BASE_SHA256 = 'ede5d588f50f6c336b6ed0d2dfe644700e75761ddf29c4c1ec5307c891378c2c'
 
 
@@ -150,6 +150,9 @@ def build(base, root, output):
     manifest = {'app':'ARALVERSE','version':VERSION,'published':str(date.today()),'packageType':'app',
       'downloadUrl':f'https://raw.githubusercontent.com/ebaneymar/ARALVERSE/main/{package.name}?sha256={digest}',
       'sha256':digest,'size':len(raw),'notes':[
+        'Tournament Mode now has ten original full-body elemental fighters, five male and five female. Choose Pumili ng fighter on a pupil’s roster card. The outfit follows the pupil through the bracket.',
+        'Correct answers unlock combat. Watch Hampas-Elemento and the three new moves Hakbang Kidlat, Lundag-Ipoipo and Bagsak-Bituin rotate through distinct poses and effects. Damage lands once at impact.',
+        'A wrong Tournament answer or timeout reveals the correct choice and passes the turn without an attack or HP loss. A Shield grants a fresh question. Saved uniforms and earned Tournament skins are still available.',
         'Bayanihan Boss fills the gameplay screen. The schoolyard fighters, question and letter choices share one view, including during an attack.',
         'Both fighters wait while pupils answer. Reveal the correct letter, count the pupils who got it right, then confirm. A positive count starts the boss attack and class counter. Zero correct records a quiet round with no HP loss.',
         'Each correct pupil deals 10 damage. Replay a completed exchange without changing the score, or open Mga kontrol to change the boss size, class skill, sound or full-screen view.',

@@ -1,4 +1,4 @@
-"""Package the uniform plates and pinned offline face-landmark detector."""
+"""Package Tournament fighters, uniforms and the pinned offline face-landmark detector."""
 import base64
 import hashlib
 import json
@@ -51,6 +51,10 @@ def package_tournament(files, root):
     for image in sorted((root / 'src/assets/tournament-skins').glob('*.webp')):
         files[prefix + 'tournament-skins/' + image.name] = image.read_bytes()
     files[prefix + 'tournament-skins.js'] = (root / 'src/tournament-skins.js').read_bytes()
+    for image in sorted((root / 'src/assets/tournament-fighters').glob('*.webp')):
+        files[prefix + 'tournament-fighters/' + image.name] = image.read_bytes()
+    for source in ('tournament-fighters.js', 'tournament-fighters.css', 'tournament-motion.js', 'tournament-combat.js'):
+        files[prefix + source] = (root / 'src' / source).read_bytes()
     for source in ('tournament-portraits.js', 'tournament-players.js', 'tournament-players.css'):
         stem, extension = source.rsplit('.', 1)
         files[prefix + stem + '-1594.' + extension] = (root / 'src' / source).read_bytes()
@@ -60,6 +64,10 @@ def tournament_template(template, once):
     assets = ('<link rel="stylesheet" href="assets/tournament-players-1594.css">'
               '<script src="assets/tournament-art-1594.js"></script>'
               '<script src="assets/tournament-portraits-1594.js"></script>'
+              '<link rel="stylesheet" href="assets/tournament-fighters.css">'
+              '<script src="assets/tournament-fighters.js"></script>'
+              '<script src="assets/tournament-motion.js" defer></script>'
+              '<script src="assets/tournament-combat.js" defer></script>'
               '<script src="assets/tournament-skins.js"></script>'
               '<script src="assets/tournament-players-1594.js"></script>')
     template = once(template, '<head>', '<head>' + assets)
@@ -68,4 +76,62 @@ def tournament_template(template, once):
     left = template.index(start)
     right = template.index(end, left) + len(end)
     assert template[left:right].count('\n') == 3
-    return once(template, template[left:right], '  AVTournamentPlayers1594.paint("blue", b);\n  AVTournamentPlayers1594.paint("red", r);')
+    template = once(template, template[left:right], '  AVTournamentPlayers1594.paint("blue", b);\n  AVTournamentPlayers1594.paint("red", r);')
+    # Replace the native impact handler below the existing scoring, tactical choices and medal rules.
+    start = template.index('function attack(att,dmg,crit,elemental=null){')
+    end = template.index('let avPausedAt=0;', start)
+    template = once(template, template[start:end],
+                    'function attack(att,dmg,crit,elemental=null){AVTournamentCombat.strike(att,dmg,crit,elemental)}\n')
+    old_miss = '    $("battleMsg").textContent=`Mali. Tamang sagot: ${q.answer}. Counterattack!`;\n    playWrong();\n    setTimeout(counter,520);'
+    template = once(template, old_miss, '    AVTournamentCombat.miss(false);')
+    start = template.index('    if(mqShieldActive[turn]){', template.index('answer=function(btn,a){'))
+    end = template.index('\n  }\n  mqRefreshPowerBar();', start)
+    template = once(template, template[start:end], '    AVTournamentCombat.miss(false);')
+    template = once(template, 'playWrong();setTimeout(counter,1800)', 'AVTournamentCombat.miss(true)')
+    template = once(template, '$("battleMsg").textContent=`Naubos ang oras! Tamang sagot: ${q.answer}. Counterattack!`;', '')
+    # The final answer override must also reject a late click between two timer ticks.
+    template = once(template, 'answer=function(btn,a){\n  if(locked||paused)return;',
+                    'answer=function(btn,a){\n  if(locked||paused)return;\n  if((performance.now()-startAt)/1000>=maxSec)return timeout();')
+    wrong_fx = '    window.MQFX&&window.MQFX.wrong(btn,q);'
+    assert template.count(wrong_fx) == 2
+    template = template.replace(wrong_fx,'')
+    template = once(template, 'Kapag mali o naubos ang oras, may counterattack ang kalaban.',
+                    'Kapag mali o naubos ang oras, makikita ang tamang sagot at lilipat ang turno.')
+    template = once(template, 'activated SHIELD for one mistake.', 'activated SHIELD for one extra question after a miss.')
+    template = once(template, 'function resetStrategy(){\n    window.mqStrategySuccessfulMoves',
+                    'function resetStrategy(){\n    window.AVTournamentCombat?.reset();\n    window.mqStrategySuccessfulMoves')
+    template = once(template, '   p.hp=0;try{if(typeof update', '   window.AVTournamentCombat.reset();\n   p.hp=0;try{if(typeof update')
+    # Restore the exact original answer buttons (including their order and marked answer) after strategy.
+    template = once(template, '    answers.classList.add("mq-action-mode");',
+                    '''    const original = Array.from(answers.childNodes);
+    const savedQuestion = byId("question")?.textContent, savedDisplay = byId("display")?.innerHTML;
+    const savedTime = byId("timer")?.textContent, savedWidth = byId("timerBar")?.style.width;
+    const owner = active(side), originalRound = round;
+    answers.classList.add("mq-action-mode");''')
+    template = once(template, '        restoreMathAnswers();\n        resolve(type);',
+                    '''        if(originalRound === round && AVTournamentCombat.sameTurn(side,owner)){
+          restoreMathAnswers();
+          answers.replaceChildren(...original);
+          if(question)question.textContent=savedQuestion;
+          if(display)display.innerHTML=savedDisplay;
+          if(timerText)timerText.textContent=savedTime;
+          if(hudTime)hudTime.textContent=savedTime;
+          if(timerBar)timerBar.style.width=savedWidth;
+        }
+        resolve(type);''')
+    template = once(template, '      const started=performance.now();\n      timer=setInterval(()=>{\n        const elapsed=(performance.now()-started)/1000;',
+                    '''      let last=performance.now(), elapsed=0;
+      timer=setInterval(()=>{
+        const now=performance.now(), delta=(now-last)/1000;last=now;
+        if(originalRound!==round || !AVTournamentCombat.sameTurn(side,owner)){finish(null);return;}
+        if(paused || document.hidden || document.body.classList.contains('avle-editing1580'))return;
+        elapsed+=delta;''')
+    template = once(template, '      let choice="attack";\n      try{\n        choice=await chooseActionInsideAnswers(att,dmg,crit);',
+                    '''      const owner=active(att), originalRound=round;
+      let choice="attack";
+      try{
+        choice=await chooseActionInsideAnswers(att,dmg,crit);''')
+    template = once(template, '      if(choice==="heal"){',
+                    '      if(!choice || originalRound!==round || !AVTournamentCombat.sameTurn(att,owner))return;\n      if(choice==="heal"){')
+    assert 'setTimeout(counter' not in template
+    return template

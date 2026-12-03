@@ -16,13 +16,19 @@ The schoolyard match shows each name, rank badge and live HP in the upper corner
 
 Use **♂ Lalaki** or **♀ Babae** on each roster card to choose that student’s standard uniform. Each choice is saved for that player. A new roster entry starts with neither icon selected.
 
-Each active player appears as a full-body character using the photo saved under their roster name. Open **Tournament → Iayos ang mukha** on a player to preview the face, select a uniform, or use **Ilagay ang 5 punto** to fine-tune the fit. Choose **Unipormeng pambabae · blusa at palda** for the skirt uniform. **Ayusin ang laki at puwesto ng ulo** adjusts the head against the collar while previewing the finished character. The five points are the eye on the left of the photo, the eye on the right, the tip of the nose, the middle of the mouth, and the bottom of the chin.
+The uniform option shows a full-body character using the photo saved under the pupil’s roster name. Open **Tournament → Iayos ang mukha** on a player to preview the face, select a uniform, or use **Ilagay ang 5 punto** to fine-tune the fit. Choose **Unipormeng pambabae · blusa at palda** for the skirt uniform. **Ayusin ang laki at puwesto ng ulo** adjusts the head against the collar while previewing the finished character. The five points are the eye on the left of the photo, the eye on the right, the tip of the nose, the middle of the mouth, and the bottom of the chin.
 
 To use a private class photo pack, open **Mga larawan ng klase → Buksan ang photo pack**, choose the matching picture, and press **I-save**. The pack stays available while Tournament is open. A photo is assigned only to the selected roster entry. Select **Photo** on the roster card to use an individual image.
 
-Photos are processed on the classroom device. A player without a usable photo appears as a neutral silhouette until the teacher adds or aligns a photo.
+Photos are processed on the classroom device. With the uniform selected, a pupil without a usable photo appears as a neutral silhouette until the teacher adds or aligns a photo.
 
 Choose **Tournament skins** on a roster card to see that player's Avengers Series collection. Each tournament match medal unlocks the next skin in poster order, from Iron Guard at one win to Ant-Might at ten. Select an unlocked skin to wear its illustrated avatar in matches. The roster's Lalaki / Babae choice selects its artwork. **Gamitin ang uniporme** restores the player's uniform and fitted roster photo.
+
+## Tournament fighters
+
+In **Start Game → Tournament**, choose **Pumili ng fighter** on a pupil’s roster card. All ten elemental fighters are available immediately. A selected fighter follows that pupil through the bracket and into the next session. **Gamitin ang uniporme** restores the roster outfit. Earned **Tournament skins** can also be equipped.
+
+The first correct answer earns an attack. Subsequent correct answers offer Attack, Heal or Defend. Attacks cycle through **Hampas-Elemento**, **Hakbang Kidlat**, **Lundag-Ipoipo** and **Bagsak-Bituin**. Damage is applied once at impact. A wrong answer or timeout shows the correct choice and hands over the turn. An armed Shield gives the same player a fresh question.
 
 ## Moving tournament panels in Layout
 

@@ -155,7 +155,7 @@ async function verifyTournament(page) {
   if(process.env.ARALVERSE_TOURNAMENT_SHOTS)await page.screenshot({path:process.env.ARALVERSE_TOURNAMENT_SHOTS+'-equipped.png'});
   await f.evaluate(()=>{const saved=loadStudentRewards(); saved['test-1'].medals=1; saveStudentRewards(saved);update();});
   await f.locator('#redPhoto:not([data-skin])[data-face-state="ready"]').waitFor();
-  await f.evaluate(()=>{blue=[{id:'empty',name:'Bagong manlalaro',image:'',hp:100}];update();});
+  await f.evaluate(()=>{ARAL_STORAGE.setItem('avTournamentSkin:empty','uniform');blue=[{id:'empty',name:'Bagong manlalaro',image:'',hp:100}];update();});
   await f.locator('#bluePhoto[data-face-state=missing]').waitFor();assert.ok(await f.locator('#blueFaceNote1594').isVisible());
   return f;
 }

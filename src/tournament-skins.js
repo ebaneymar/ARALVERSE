@@ -11,7 +11,7 @@
     name,
     wins: index + 1
   }));
-  const storageKey = id => 'avTournamentSkin:' + id;
+  const storageKey = id => window.AVTournamentFighters.storageKey(id);
   const matchWins = id => getStudentRewards(id).medals;
   let dialog;
 
@@ -26,7 +26,7 @@
     return 'assets/tournament-skins/' + skin.id + '-' + variant + '.webp';
   }
 
-  function open(id, playerName, gender, trigger) {
+  function open(person, playerName, prefs, trigger) {
     if (!dialog) {
       dialog = document.createElement('dialog');
       dialog.id = 'avTournamentSkins';
@@ -40,6 +40,7 @@
       dialog.querySelector('.av-skin-close').onclick = () => dialog.close();
     }
 
+    const id = person.id, gender = prefs.gender;
     const count = matchWins(id);
     let selection = equipped(id);
     let saving = false;
@@ -56,9 +57,10 @@
       for (const button of grid.children) {
         button.setAttribute('aria-pressed', String(button.dataset.skin === selection?.id));
       }
-      uniform.disabled = !selection;
+      const fighter = window.AVTournamentFighters.fighterFor(person,prefs,selection);
+      uniform.disabled = !selection && !fighter;
       trigger.textContent = selection ? 'Skins · ' + selection.name : 'Tournament skins';
-      status.textContent = selection ? 'Suot ngayon: ' + selection.name : 'Suot ngayon: Uniporme';
+      status.textContent = 'Suot ngayon: ' + (selection?.name || fighter?.name || 'Uniporme');
     }
 
     async function choose(skin) {
@@ -66,13 +68,13 @@
       saving = true;
       close.disabled = true;
       try {
-        if (skin) ARAL_STORAGE.setItem(storageKey(id), skin.id);
-        else ARAL_STORAGE.removeItem(storageKey(id));
-        if (ARAL_STORAGE.getItem(storageKey(id)) !== (skin?.id ?? null)) {
+        const next = skin?.id || 'uniform';
+        ARAL_STORAGE.setItem(storageKey(id), next);
+        if (ARAL_STORAGE.getItem(storageKey(id)) !== next) {
           throw Error('Hindi na-save ang skin.');
         }
         selection = skin;
-        refresh();
+        refresh(); window.AVTournamentFighters.refreshCards();
         await window.parent.mathAPangDesktop?.saveNow?.();
       } catch {
         selection = equipped(id);
@@ -105,7 +107,7 @@
     dialog.showModal();
   }
 
-  function rosterButton(person, gender) {
+  function rosterButton(person, getPrefs) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'av-face-fit av-skins-open';
@@ -114,7 +116,7 @@
     button.setAttribute('aria-label', 'Tournament skins · ' + mqBattleLabel(person));
     button.onclick = event => {
       event.stopPropagation();
-      open(person.id, mqBattleLabel(person), gender(), button);
+      open(person, mqBattleLabel(person), getPrefs(), button);
     };
     return button;
   }

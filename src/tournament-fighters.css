@@ -1,0 +1,39 @@
+#avTournamentFighters {box-sizing:border-box;width:min(900px,95vw);max-height:92dvh;overflow:auto;margin:auto;padding:clamp(14px,2vw,25px);color:#fff7dc;background:linear-gradient(145deg,#123e4c,#10252f 70%);border:2px solid #dbba76;border-radius:18px;box-shadow:0 12px 55px #061015a6;font:600 16px/1.25 'Segoe UI',Arial,sans-serif;text-align:left}
+#avTournamentFighters::backdrop {background:#081c28ca}
+#avTournamentFighters header,#avTournamentFighters footer {display:flex;align-items:center;justify-content:space-between;gap:12px}
+#avTournamentFighters :is(h2,h3,p) {margin:0;color:inherit;background:none;-webkit-text-fill-color:currentColor}
+#avTournamentFighters h2 {font-size:clamp(22px,2vw,32px);line-height:1.12}
+#avTournamentFighters p {color:#a4e8dd;font-size:16px;margin-top:3px}
+#avTournamentFighters h3 {margin:12px 0 6px;font-size:15px;color:#ffe5a9}
+#avTournamentFighters button {box-sizing:border-box;cursor:pointer;font:inherit;color:inherit;-webkit-text-fill-color:currentColor}
+#avTournamentFighters :is(header,footer) button {border:1px solid #7babae;border-radius:9px;background:#244a55;padding:6px 13px}
+#avTournamentFighters header button {font-size:23px}
+#avTournamentFighters footer {margin-top:14px}
+#avTournamentFighters .av-fighter-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,.9vw,13px)}
+#avTournamentFighters .av-fighter-grid button {display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;margin:0;padding:4px 4px 7px;border:1px solid color-mix(in srgb,var(--element) 60%,#173441);border-radius:13px;background:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--element) 30%,#15343f),#112c36 75%);box-shadow:none}
+#avTournamentFighters .av-fighter-grid button[aria-pressed=true] {outline:2px solid #ffda83;outline-offset:-2px;background:radial-gradient(ellipse at 50% 50%,#655531,#273d43 78%)}
+#avTournamentFighters button:focus-visible {outline:3px solid #88f4e0;outline-offset:2px}
+#avTournamentFighters .av-fighter-grid img {width:min(100%,clamp(68px,18vh,155px));aspect-ratio:1;height:auto;object-fit:contain;object-position:center bottom}
+#avTournamentFighters strong {font-size:clamp(13px,1.35vw,20px);color:#fff7de}
+#avTournamentFighters small {font-size:clamp(10px,.9vw,14px);color:#d1e7e6;font-weight:550;line-height:1.2}
+#tournamentRoster .av-fighter-open img {width:29px!important;height:29px!important;object-fit:cover!important;border:0!important;border-radius:7px!important;margin:0 6px 0 0!important;vertical-align:middle}
+#tournamentRoster .av-fighter-open img[hidden] {display:none!important}
+@media (max-width:600px) {
+  #avTournamentFighters .av-fighter-grid {grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
+  #avTournamentFighters .av-fighter-grid img {width:min(100%,80px)}
+}
+@layer av-tournament-players1594 {
+  #battle #arena :is(#bluePhoto,#redPhoto) {animation:none!important;translate:var(--av-fx-x,0px) var(--av-fx-y,0px);rotate:var(--av-fx-rotate,0deg);scale:var(--av-fx-scale,1) var(--av-fx-height,1);transform-origin:center bottom}
+  #battle #arena #redPhoto[data-fighter] {scale:calc(-1 * var(--av-fx-scale,1)) var(--av-fx-height,1)}
+  #battle #arena :is(#bluePhoto,#redPhoto)[data-fighter] {left:4%!important;width:92%!important}
+  #battle #arena .av-battle-vs1567 {width:clamp(44px,7.6vw,115px)!important;opacity:.92}
+  #battle #arena[data-skill] .av-battle-vs1567 {visibility:hidden}
+  #battle #arena .av-tourney-effect {position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+  #battle #arena .av-tourney-cue {position:absolute;top:clamp(40px,7vh,75px);left:50%;transform:translateX(-50%);z-index:5;max-width:36%;padding:5px 16px;border:1px solid var(--element,#ffde82);border-radius:13px;background:#122c37f5;box-shadow:0 3px 11px #102f3a55;color:#fff4be;text-align:center;pointer-events:none;font:900 clamp(13px,1.6vw,25px)/1.05 'Segoe UI',Arial,sans-serif}
+  #battle #arena .av-tourney-cue small {display:block;color:#b9efe7;font:700 clamp(10px,.9vw,14px)/1.2 'Segoe UI',Arial,sans-serif;margin-bottom:2px}
+  #battle #arena .av-tourney-cue[hidden] {display:none!important}
+  #battle #arena .av-battle-stats1567 {top:auto!important;bottom:1%!important}
+}
+@media(max-width:650px) {
+  #battle #arena .av-tourney-cue {top:102px;max-width:70%}
+}

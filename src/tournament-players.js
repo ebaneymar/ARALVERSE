@@ -64,7 +64,8 @@
     if(!person) return;
     const img=$(side+'Photo'),name=mqBattleLabel(person,side),url=rosterPhoto(person),prefs=settings(person.id);
     const skin=window.AVTournamentSkins.equipped(person.id);
-    const previous=current.get(img),saved=JSON.stringify([prefs,skin?.id]);
+    const fighter=window.AVTournamentFighters.fighterFor(person,prefs,skin);
+    const previous=current.get(img),saved=JSON.stringify([prefs,skin?.id,fighter?.id]);
     const meter=$(side+'Hp').parentElement;
     meter.setAttribute('role','meter');
     meter.setAttribute('aria-label','HP · '+name);
@@ -79,7 +80,7 @@
     }
     if(choice){nameEl.dataset.gender=prefs.gender;nameEl.title=name+' · '+choice.label;}
     else{delete nameEl.dataset.gender;nameEl.title=name;}
-    img.alt=skin?name+' · '+skin.name:'Tauhan ni '+name;
+    img.alt=fighter ? name+' · '+fighter.name : skin ? name+' · '+skin.name : 'Tauhan ni '+name;
     if(previous?.url===url && previous.id===person.id && previous.saved===saved) return;
     const request={url,id:person.id,saved};current.set(img,request);
     img.dataset.avLayoutObject=side==='blue'?'Blue player character':'Red player character';
@@ -88,6 +89,13 @@
     let note=$(side+'FaceNote1594');
     if(!note){note=document.createElement('small');note.id=side+'FaceNote1594';note.className='av-face-note';$(side+'Side').append(note);}
     function status(state){img.dataset.faceState=state;note.textContent=notes[state];note.hidden=!notes[state];}
+    if(fighter){
+      delete img.dataset.skin;
+      img.dataset.fighter=fighter.id;img.dataset.fighterName=fighter.name;
+      img.src=window.AVTournamentFighters.frame(fighter.id);
+      window.AVTournamentFighters.preload(fighter.id);status('ready');return;
+    }
+    delete img.dataset.fighter;delete img.dataset.fighterName;
     if(skin){
       img.dataset.skin=skin.id;
       img.src=window.AVTournamentSkins.image(skin,prefs.gender);
@@ -267,6 +275,9 @@
       await saveSettings(job.id,prefs);
       const card=[...$('tournamentRoster').querySelectorAll('.t-player-card')].find(c=>c.dataset.studentId===String(job.id));
       if(card){const group=card.querySelector('.av-gender-picker');if(group)showGender(group,job.gender);}
+      ARAL_STORAGE.setItem(window.AVTournamentFighters.storageKey(job.id),'uniform');
+      await window.parent.mathAPangDesktop?.saveNow?.();
+      window.AVTournamentFighters.refreshCards();
       if(draft===job)dialog.close();
     }catch(e){if(draft===job)$('avFaceStatus').textContent=e.message;}
     finally{if(draft===job){job.saving=false;$('avFaceSave').disabled=false;}}
@@ -327,11 +338,12 @@
           const prefs=settings(person.id);prefs.gender=gender;prefs.look=uniforms[gender].look;
           try{
             await saveSettings(person.id,prefs);
-            showGender(group,settings(person.id).gender);
+            showGender(group,settings(person.id).gender);window.AVTournamentFighters.refreshCards();
           }catch(error){showGender(group,settings(person.id).gender);window.alert(error.message);}
         });
-        const skins=window.AVTournamentSkins.rosterButton(person,()=>settings(person.id).gender);
-        card.append(picker,button,skins);
+        const skins=window.AVTournamentSkins.rosterButton(person,()=>settings(person.id));
+        const fighter=window.AVTournamentFighters.rosterButton(person,()=>settings(person.id));
+        card.append(fighter,picker,button,skins);
       });
     }
     new MutationObserver(decorate).observe(host,{childList:true});decorate();

@@ -88,6 +88,7 @@ const {_electron:electron}=require('./windows/node_modules/playwright');
   }
   await page.locator('[data-projector-toggle]').click();
   await require('./test_tournament_faces.cjs').verifyTournament(page);
+  await require('./test_tournament_combat.cjs').verifyFighters(page,true);
   await page.evaluate(()=>launchGame('bayanihanBoss'));
   await require('./test_bayanihan_boss.cjs').verifyAnimatedEncounter(page,2);
   await running.close();running=null;
