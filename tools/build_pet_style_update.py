@@ -152,6 +152,7 @@ def build(base, root, output):
       'sha256':digest,'size':len(raw),'notes':[
         'Fixed a Tournament projector layout that could collapse the schoolyard to zero height and leave only questions and HP bars on screen.',
         'Pang-projector now keeps both fighters and their HP bars in the schoolyard above the enlarged question and answer buttons, including when the laptop remembers projector mode from an earlier session.',
+        'The Tournament Full button can open the classroom app’s game frame when Windows only allows the outer window to enter full screen. Both projector and teacher controls remain available.',
         'All ten illustrated Tournament fighters now breathe, blink and shift their weight while pupils think. Hair tips, braids, scarves and coat hems move independently, with feet planted.',
         'On a correct attack, fighters wind up, extend their arms and settle differently for each skill. Cloth and hair follow the movement. Pause freezes the animation and reduced motion turns off the idle movement.',
         'Tournament Mode now has ten original full-body elemental fighters, five male and five female. Choose Pumili ng fighter on a pupil’s roster card. The outfit follows the pupil through the bracket.',

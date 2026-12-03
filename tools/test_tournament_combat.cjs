@@ -38,6 +38,19 @@ async function checkArena(f) {
   assert.ok(state.choices, 'All three live answer buttons are visible and clickable');
   return state.font;
 }
+async function checkFullscreen(page,f) {
+  const tools=page.locator('[data-projector-tools]');
+  if(await tools.getAttribute('aria-expanded')!=='true')await tools.click();
+  await f.locator('#fullBtn').click();
+  const fullToggle=f.locator('[data-projector-toggle]');
+  await fullToggle.waitFor();
+  assert.equal(await fullToggle.getAttribute('aria-pressed'),'true');
+  await fullToggle.click();assert.equal(await fullToggle.getAttribute('aria-pressed'),'false');
+  await fullToggle.click();assert.equal(await fullToggle.getAttribute('aria-pressed'),'true');
+  for(const side of ['blue','red'])assert.ok((await f.locator('#'+side+'Photo').boundingBox()).height>90);
+  await f.locator('[data-projector-tools]').click();await f.locator('#fullBtn').click();
+  await f.waitForFunction(()=>!document.fullscreenElement&&!window.frameElement.ownerDocument.fullscreenElement);
+}
 async function verifyIdle(page,f,smoke) {
   const current=await snapshot(f);
   await f.waitForFunction(()=>['blue','red'].every(side=>{
@@ -221,13 +234,15 @@ async function verifyFighters(page,smoke=false) {
       break;
     }
   }
+  if(!smoke){
+    assert.deepEqual([...new Set(moves.slice(0,4))].sort(),['dash','pulse','spiral','star']);
+    assert.ok(moves.every((v,i)=>!i||v!==moves[i-1]));
+    await f.locator('#tNextMatch').click();await f.locator('#battle.active').waitFor();
+    assert.equal(await f.locator('#bluePhoto').getAttribute('data-fighter'),'habagat');
+    assert.equal(await f.locator('#redPhoto').getAttribute('data-fighter'),'sinag');
+  }
+  await checkFullscreen(page,f);
   if(!wasOn)await projector.click();
-  if(smoke)return;
-  assert.deepEqual([...new Set(moves.slice(0,4))].sort(),['dash','pulse','spiral','star']);
-  assert.ok(moves.every((v,i)=>!i||v!==moves[i-1]));
-  await f.locator('#tNextMatch').click();await f.locator('#battle.active').waitFor();
-  assert.equal(await f.locator('#bluePhoto').getAttribute('data-fighter'),'habagat');
-  assert.equal(await f.locator('#redPhoto').getAttribute('data-fighter'),'sinag');
 }
 module.exports={verifyFighters};
 if(require.main===module)(async()=>{

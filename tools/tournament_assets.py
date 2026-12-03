@@ -79,6 +79,22 @@ def tournament_template(template, once):
     right = template.index(end, left) + len(end)
     assert template[left:right].count('\n') == 3
     template = once(template, template[left:right], '  AVTournamentPlayers1594.paint("blue", b);\n  AVTournamentPlayers1594.paint("red", r);')
+    # Local desktop files can allow fullscreen only on the host document. The host already
+    # provides projector controls when its game frame fills the screen.
+    template = once(template, '''      if(!document.fullscreenElement){
+        await wrapper.requestFullscreen();
+      }else{
+        await document.exitFullscreen();
+      }''', '''      const frame = window.frameElement, host = frame?.ownerDocument;
+      if(document.fullscreenElement){
+        await document.exitFullscreen();
+      }else if(frame && host.fullscreenElement === frame){
+        await host.exitFullscreen();
+      }else if(!document.fullscreenEnabled && host?.fullscreenEnabled){
+        await frame.requestFullscreen();
+      }else{
+        await wrapper.requestFullscreen();
+      }''')
     # Replace the native impact handler below the existing scoring, tactical choices and medal rules.
     start = template.index('function attack(att,dmg,crit,elemental=null){')
     end = template.index('let avPausedAt=0;', start)
