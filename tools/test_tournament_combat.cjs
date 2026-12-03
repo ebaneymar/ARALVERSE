@@ -15,6 +15,68 @@ async function frameFor(page) {
     document.getElementById('gameFrame')?.contentDocument?.readyState==='complete');
   return page.frames().find(f=>f.parentFrame());
 }
+async function verifyIdle(page,f,smoke) {
+  const current=await snapshot(f);
+  await f.waitForFunction(()=>['blue','red'].every(side=>{
+    const img=document.getElementById(side+'Photo');
+    return img.dataset.avArticulated === img.dataset.fighter && getComputedStyle(img).filter.includes('av-tournament-rig-');
+  }));
+  const boxes=await Promise.all(['blue','red'].map(side=>f.locator('#'+side+'Photo').boundingBox()));
+  const before=(await page.screenshot({scale:'css'})).toString('base64');
+  await page.waitForTimeout(380);
+  const after=(await page.screenshot({scale:'css'})).toString('base64');
+  const changes=await f.evaluate(async ({before,after,boxes})=>{
+    async function pixels(encoded) {
+      const im=new Image();im.src='data:image/png;base64,'+encoded;await im.decode();
+      const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+      const ctx=c.getContext('2d');ctx.drawImage(im,0,0);return ctx.getImageData(0,0,c.width,c.height);
+    }
+    const [a,b]=await Promise.all([pixels(before),pixels(after)]);
+    return boxes.map(box=>{
+      const d=Math.min(box.width,box.height), x=box.x+(box.width-d)/2, y=box.y+box.height-d;
+      function changed(top,bottom) {
+        let total=0;
+        for(let j=Math.ceil(y+d*top);j<Math.floor(y+d*bottom);j++)
+          for(let i=Math.ceil(x+d*.21);i<Math.floor(x+d*.79);i++){
+            const k=(j*a.width+i)*4;
+            if(Math.max(...[0,1,2].map(ch=>Math.abs(a.data[k+ch]-b.data[k+ch])))>16)total++;
+          }
+        return total;
+      }
+      return {head:changed(.04,.28),cloth:changed(.36,.69),feet:changed(.945,.985),area:d*d};
+    });
+  },{before,after,boxes});
+  for(const motion of changes){
+    assert.ok(motion.head>motion.area*.0007 && motion.cloth>motion.area*.0007, 'Head and clothing visibly move: '+JSON.stringify(motion));
+    assert.ok(motion.feet<=Math.max(5,motion.area*.0003), 'The boots remain planted: '+JSON.stringify(motion));
+  }
+  assert.deepEqual(await snapshot(f),current);
+  assert.equal(await f.locator('#arena[data-skill],#arena img[data-pose]').count(),0);
+  if(smoke)return;
+
+  async function still(){
+    return f.evaluate(async ()=>{
+      const maps=[...document.querySelectorAll('filter[id^="av-tournament-rig-"] feImage')];
+      const state=maps.map(el=>el.getAttribute('href'));
+      await new Promise(resolve=>setTimeout(resolve,240));
+      return maps.length===2 && maps.every((el,i)=>el.getAttribute('href')===state[i]);
+    });
+  }
+  await f.locator('#pauseBtn').click();await f.locator('#pause.show').waitFor();
+  assert.ok(await still(),'Pause freezes the two current frames');await f.locator('#pauseBtn').click();
+  await f.evaluate(()=>document.body.classList.add('avle-editing1580'));
+  assert.ok(await still(),'Layout holds the current poses');await f.evaluate(()=>document.body.classList.remove('avle-editing1580'));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await f.waitForFunction(()=>!document.querySelector('img[data-av-articulated]'));
+  assert.ok(await still(),'Reduced motion keeps the original still illustrations');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await f.waitForFunction(()=>document.querySelectorAll('img[data-av-articulated]').length===2);
+  await f.evaluate(()=>document.body.classList.add('fx-off'));
+  await f.waitForFunction(()=>!document.querySelector('img[data-av-articulated]'));
+  assert.ok(await still(),'The game effects toggle is respected');
+  await f.evaluate(()=>document.body.classList.remove('fx-off'));
+  await f.waitForFunction(()=>document.querySelectorAll('img[data-av-articulated]').length===2);
+}
 async function verifyFighters(page,smoke=false) {
   if (smoke) await page.evaluate(()=>launchGame('tournament'));
   let f=await frameFor(page);
@@ -63,9 +125,8 @@ async function verifyFighters(page,smoke=false) {
   }
   assert.equal(await f.locator('#answers button:visible').count(),3);
   if(process.env.ARALVERSE_FIGHTER_SHOTS)await page.screenshot({path:process.env.ARALVERSE_FIGHTER_SHOTS+'-arena.png'});
+  await verifyIdle(page,f,smoke);
   if(!smoke){
-    const before=await f.locator('#bluePhoto').screenshot();await page.waitForTimeout(260);
-    assert.ok(before.equals(await f.locator('#bluePhoto').screenshot()),'Unanswered fighters stay still');
     for(const reason of ['wrong','timeout']){
       const before=await snapshot(f);
       if(reason==='wrong')await answer(f,false);else await f.evaluate(()=>{startAt-=maxSec*1000+200;});
@@ -135,7 +196,7 @@ if(require.main===module)(async()=>{
   try{
     const page=await browser.newPage({viewport:{width:1366,height:768}});page.setDefaultTimeout(14000);
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.addInitScript(()=>{if(window===top)window.mathAPangDesktop={isDesktop:true,saveNow:async()=>({ok:true}),activation:{status:async()=>({state:'trial',canPlay:true,activated:false,remainingDays:7})},updater:{info:async()=>({version:'1.5.101',configured:false,config:{autoCheck:false}}),onProgress:()=>()=>{}}};});
+    await page.addInitScript(()=>{if(window===top)window.mathAPangDesktop={isDesktop:true,saveNow:async()=>({ok:true}),activation:{status:async()=>({state:'trial',canPlay:true,activated:false,remainingDays:7})},updater:{info:async()=>({version:'1.5.102',configured:false,config:{autoCheck:false}}),onProgress:()=>()=>{}}};});
     await page.goto(pathToFileURL(path.resolve(process.argv[2],'game.html')).href);
     await page.waitForFunction(()=>window.AVActivation1581?.getStatus().canPlay);
     await page.locator('#avPortalStart').click();await page.locator('#mqChangeCurriculumBtn').click();
@@ -143,6 +204,6 @@ if(require.main===module)(async()=>{
     await page.locator('#mqCurriculumTopic').selectOption('m2_subtraction');await page.locator('#mqCurriculumContinue').click();
     await page.locator('#modeMenu .tournament-card').click();
     await verifyFighters(page);assert.deepEqual(errors,[]);
-    console.log('PASS: Tournament menu, ten saved outfit choices, correct-only posed attacks, no HP on mistakes or timeouts, pause, non-repeating skills, bracket progression and one medal.');
+    console.log('PASS: Tournament menu, ten saved outfit choices, visible hair and costume motion with grounded feet, motion controls, correct-only posed attacks, no HP on mistakes or timeouts, pause, non-repeating skills, bracket progression and one medal.');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

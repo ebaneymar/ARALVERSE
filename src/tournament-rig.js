@@ -1,0 +1,238 @@
+/* Deform the actual Tournament illustration in place. Coordinates are in its 384px artboard. */
+(() => {
+  'use strict';
+  // Each pose marks the head, loose hair, loose costume and leading hand. Long hair and
+  // trailing garments get a wider influence than a short haircut or a fitted sleeve.
+  const rigs = {
+    siklab: {
+      idle:[196,58,151,73,142,263,251,185], cast:[213,84,161,76,71,233,341,118], guard:[114,72,65,93,108,249,210,66],
+      hair:6, cloth:7, eyes:[[211,68,9,8,.15],[232,70,4.7,7,-.18]]},
+    agos: {
+      idle:[201,57,145,62,135,270,254,176], cast:[218,80,159,77,140,223,357,125], guard:[104,70,52,85,135,238,209,72],
+      hair:7, cloth:6, eyes:[[212,71,11,9,.16],[237,74,5,8,-.14]]},
+    bato: {
+      idle:[194,70,155,53,108,260,276,209], cast:[208,91,161,66,62,247,351,144], guard:[116,85,65,88,101,270,241,103],
+      hair:1.5, cloth:7, eyes:[[213,74,12,9,.18],[242,76,6,8,-.2]]},
+    habagat: {
+      idle:[211,67,156,79,88,181,286,193], cast:[213,79,160,81,48,164,337,132], guard:[142,86,77,94,61,217,242,118],
+      hair:6, cloth:12, eyes:[[222,84,11,9,.16],[250,86,5,8,-.2]]},
+    kidlat: {
+      idle:[187,64,145,36,124,255,250,188], cast:[198,87,146,53,47,249,345,135], guard:[122,79,76,44,88,271,212,102],
+      hair:7, cloth:9, eyes:[[204,76,11,9,.16],[230,78,5,8,-.16]]},
+    alab: {
+      idle:[201,61,149,46,110,192,243,168], cast:[223,78,157,66,63,166,345,120], guard:[122,78,63,95,89,217,214,78],
+      hair:5.5, cloth:10, eyes:[[211,67,10,8,.18],[232,69,5,7,-.15]]},
+    perlas: {
+      idle:[216,65,118,136,121,249,264,165], cast:[219,83,95,103,43,235,347,120], guard:[158,84,65,119,76,252,241,90],
+      hair:12, cloth:11, eyes:[[226,75,11,10,.16],[251,77,5,8,-.18]]},
+    luntian: {
+      idle:[201,75,175,156,108,215,269,204], cast:[216,90,164,181,47,166,349,136], guard:[135,88,113,191,67,239,238,102],
+      hair:8, cloth:10, eyes:[[215,77,13,11,.15],[246,79,6,9,-.2]]},
+    amihan: {
+      idle:[216,63,127,90,106,230,265,163], cast:[224,81,125,99,48,178,342,113], guard:[168,94,77,126,86,240,264,105],
+      hair:11, cloth:12, eyes:[[222,65,10,8,.13],[247,67,5,8,-.17]]},
+    sinag: {
+      idle:[199,62,150,79,117,276,259,175], cast:[210,84,146,83,56,253,347,133], guard:[139,88,82,99,105,263,224,92],
+      hair:5, cloth:10, eyes:[[215,69,11,9,.15],[239,71,5,8,-.18]]}
+  };
+
+  const size = 384, grid = 56, lanes = 8, span = 96;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns,'svg');
+  svg.setAttribute('width','0'); svg.setAttribute('height','0'); svg.setAttribute('aria-hidden','true');
+  svg.style.cssText='position:absolute;pointer-events:none;overflow:hidden';
+  const defs = document.createElementNS(ns,'defs'); svg.append(defs); document.body.append(svg);
+  const battle = document.getElementById('battle'), media = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = v => Math.max(0,Math.min(1,v));
+  function smooth(v) {const x=clamp(v); return x*x*(3-2*x);}
+  function bell(x,y,cx,cy,rx,ry) {
+    const d=((x-cx)/rx)**2+((y-cy)/ry)**2;
+    return Math.exp(-d*1.5);
+  }
+  function primitive(parent,tag,attrs) {
+    const el=document.createElementNS(ns,tag);
+    for(const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+    parent.append(el); return el;
+  }
+  const weights = new Map();
+  function poseWeights(id,pose) {
+    const key=id+'/'+pose;
+    if(weights.has(key)) return weights.get(key);
+    const rig=rigs[id], [hx,hy,tx,ty,cx,cy,ax,ay]=rig[pose];
+    const data=new Float32Array(grid*grid*lanes);
+    for(let j=0,n=0;j<grid;j++) for(let i=0;i<grid;i++,n+=lanes) {
+      const x=(i+.5)*size/grid, y=(j+.5)*size/grid;
+      const planted=smooth((330-y)/132), head=bell(x,y,hx,hy,90,76);
+      const chest=bell(x,y,hx-8,hy+97,104,69), arm=bell(x,y,ax,ay,53,66);
+      data[n]=planted;                                         // rib cage and weight over the hips
+      data[n+1]=chest*Math.max(-1,Math.min(1,(x-hx+8)/58));    // expand the shoulders outwards
+      data[n+2]=head*(hy-y)/60;                                 // head nod around the neck
+      data[n+3]=bell(x,y,tx,ty,rig.hair>=8?51:37,rig.hair>=8?62:38);
+      data[n+4]=bell(x,y,hx-2,hy-39,51,33);                     // separate crown / fringe
+      data[n+5]=bell(x,y,cx,cy,61,54);                          // free hem, scarf, sash or cape
+      data[n+6]=arm;                                            // leading wrist and elbow
+      data[n+7]=bell(x,y,hx+8,263,99,47);                       // bend above the planted boots
+      const ankle=smooth((344-y)/27);
+      for(let lane=0;lane<lanes;lane++) data[n+lane]*=ankle;
+    }
+    weights.set(key,data);return data;
+  }
+  function makeSide(side) {
+    const actor=document.getElementById(side+'Photo'), id='av-tournament-rig-'+side;
+    const filter=primitive(defs,'filter',{id,x:'0%',y:'0%',width:'100%',height:'100%',
+      primitiveUnits:'userSpaceOnUse','color-interpolation-filters':'sRGB'});
+    const map=primitive(filter,'feImage',{preserveAspectRatio:'none',result:'offsets'});
+    const warp=primitive(filter,'feDisplacementMap',{in:'SourceGraphic',in2:'offsets',xChannelSelector:'R',yChannelSelector:'G'});
+    const small=document.createElement('canvas'), detail=document.createElement('canvas');
+    small.width=small.height=grid; detail.width=detail.height=size;
+    const ctx=small.getContext('2d'), eyeCtx=detail.getContext('2d',{willReadFrequently:true});
+    const pixels=ctx.createImageData(grid,grid);
+    for(let k=3;k<pixels.data.length;k+=4) pixels.data[k]=255;
+    actor.style.setProperty('--av-rig-filter','url("'+document.URL.split('#')[0]+'#'+id+'")');
+    return {actor,side,map,warp,small,detail,ctx,eyeCtx,pixels,clock:0,seed:0,phase:0,geometry:true,action:null};
+  }
+  const sides={blue:makeSide('blue'),red:makeSide('red')};
+  // SVG operates in the photo's local coordinates. The sprite is contained, centered and
+  // bottom-aligned inside that box even after Layout resizes the original image.
+  function fit(s) {
+    const rect=getComputedStyle(s.actor), w=parseFloat(rect.width), h=parseFloat(rect.height), d=Math.min(w,h);
+    if(!(d>0)) return false;
+    for(const el of [s.map,s.warp]){
+      el.setAttribute('x',(w-d)/2);el.setAttribute('y',h-d);el.setAttribute('width',d);el.setAttribute('height',d);
+    }
+    s.warp.setAttribute('scale',span*d/size);s.geometry=false;return true;
+  }
+
+  function beat(t,a,b,c,d) {return smooth((t-a)/(b-a))*(1-smooth((t-c)/(d-c)));}
+  // The four gestures have different wrist, shoulder and knee timing. Cloth follows the
+  // impulse, swings past the body on braking, and settles before the illustration returns to idle.
+  function gesture(kind,t,hit,defends) {
+    if(defends){
+      const brace=beat(t,.32,.47,.75,.92), push=beat(t,hit,hit+.055,hit+.08,hit+.19);
+      return {drive:-3*brace-8*push,bend:4*brace+7*push,reach:-3*brace,trail:2*brace+10*push};
+    }
+    const wind=beat(t,0,.14,.18,.32);
+    const recovery=beat(t,hit+.04,hit+.15,.82,.99);
+    let drive, bend, reach, trail;
+    if(kind==='dash'){
+      const rush=beat(t,.17,.32,.45,.68);
+      drive=14*rush;bend=5*rush;reach=15*rush;trail=-19*beat(t,.21,.38,.52,.72)+11*recovery;
+    } else if(kind==='spiral'){
+      const leap=beat(t,.22,.39,.54,.74), turn=Math.sin((t-.2)*11)*leap;
+      drive=9*turn;bend=-8*leap+8*recovery;reach=11*leap;trail=-16*turn+7*recovery;
+    } else if(kind==='star'){
+      const rise=beat(t,.16,.34,.46,.61), fall=beat(t,.47,.61,.70,.83);
+      drive=-5*rise+11*fall;bend=-8*rise+12*fall;reach=12*fall-6*rise;trail=10*rise-14*fall+5*recovery;
+    } else {
+      const thrust=beat(t,.19,.31,.47,.72);
+      drive=9*thrust;bend=-2*thrust;reach=18*thrust;trail=-12*beat(t,.23,.39,.53,.78)+5*recovery;
+    }
+    return {drive:drive-7*wind,bend:bend+7*wind,reach:reach-6*wind,trail:trail+5*wind};
+  }
+  function setAction(ex,t) {
+    if(ex.reduced) return;
+    sides[ex.side].action=gesture(ex.skill.id,t,ex.skill.hitAt,false);
+    sides[ex.defenderSide].action=gesture(ex.skill.id,t,ex.skill.hitAt,true);
+  }
+  function clearAction() {sides.blue.action=sides.red.action=null;}
+  const rest={drive:0,bend:0,reach:0,trail:0};
+  function channels(s,rig) {
+    const t=s.clock, p=s.phase, breath=Math.sin(t*1.94+p), weight=Math.sin(t*1.17+p*.78);
+    const gust=.7*Math.sin(t*3.08+p)+.30*Math.sin(t*4.61+p*1.67);
+    const follow=.74*Math.sin(t*3.08+p-.91)+.26*Math.sin(t*2.21+p*1.23);
+    const a=s.action||rest;
+    return [
+      2.8*weight+a.drive, -3.2*breath+a.bend,                      // torso
+      2.1*breath, 1.8*breath+.9*weight+a.drive*.36,                // shoulders, nod
+      rig.hair*gust+a.trail*.82, -rig.hair*.42*follow-a.trail*.34, // hair ends
+      rig.hair*.51*follow+a.trail*.31, -rig.hair*.32*gust,         // front locks
+      rig.cloth*follow+a.trail, -rig.cloth*.52*gust+a.trail*.26,   // hem
+      2.6*Math.sin(t*2.08+p+.4)+a.reach, -3.2*breath-a.reach*.34,
+      -a.drive*.27, 1.1*breath+a.bend*.73                         // knees
+    ];
+  }
+
+  // A blink moves the drawn upper lid down and compresses the existing iris underneath
+  // it. Only the small eye region needs source-pixel precision on these few frames.
+  function blinkMap(s,eyes,closed) {
+    const ctx=s.eyeCtx;ctx.drawImage(s.small,0,0,size,size);
+    const pad=23, left=Math.max(0,Math.floor(eyes[0][0]-eyes[0][2]-pad));
+    const top=Math.max(0,Math.floor(Math.min(...eyes.map(e=>e[1]-e[3]))-pad));
+    const width=Math.min(size-left,Math.ceil(eyes[1][0]+eyes[1][2]+pad-left));
+    const height=Math.min(size-top,Math.ceil(Math.max(...eyes.map(e=>e[1]+e[3]))+pad-top));
+    const rect=ctx.getImageData(left,top,width,height), px=rect.data;
+    for(let y=0,k=0;y<height;y++) for(let x=0;x<width;x++,k+=4) {
+      const sx=left+x+.5+(px[k]/255-.5)*span, sy=top+y+.5+(px[k+1]/255-.5)*span;
+      for(const [cx,cy,rx,ry,tilt] of eyes){
+        const u=(sx-cx)/rx;
+        if(Math.abs(u)>=1)continue;
+        const rim=Math.sqrt(1-u*u), mid=cy+(sx-cx)*tilt, upper=mid-ry*rim, lower=mid+ry*rim;
+        const start=upper-4.5*rim, lid=upper+(lower-upper)*closed*.975;
+        if(sy<=start || sy>=lower)continue;
+        const sourceY=sy<lid ? start+(sy-start)*(upper-start)/(lid-start) : upper+(sy-lid)*(lower-upper)/(lower-lid);
+        px[k+1]+=(sourceY-sy)*255/span;
+      }
+    }
+    ctx.putImageData(rect,left,top);return s.detail;
+  }
+  function render(s) {
+    const id=s.actor.dataset.fighter, rig=rigs[id];
+    if(!rig) {delete s.actor.dataset.avArticulated;return;}
+    const identity=id+'/'+s.actor.dataset.playerId;
+    if(identity!==s.identity){
+      let seed=s.side==='blue'?23:137;
+      for(const ch of identity)seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;
+      s.identity=identity;s.seed=seed;s.phase=(seed%628)/100;s.clock=0;
+    }
+    if(s.geometry && !fit(s))return;
+    const pose=s.actor.dataset.pose||'idle', w=poseWeights(id,pose), a=channels(s,rig), px=s.pixels.data;
+    for(let n=0,k=0;n<w.length;n+=lanes,k+=4){
+      const dx=w[n]*a[0]+w[n+1]*a[2]+w[n+2]*a[3]+w[n+3]*a[4]+w[n+4]*a[6]+w[n+5]*a[8]+w[n+6]*a[10]+w[n+7]*a[12];
+      const dy=w[n]*a[1]+w[n+3]*a[5]+w[n+4]*a[7]+w[n+5]*a[9]+w[n+6]*a[11]+w[n+7]*a[13];
+      px[k]=127.5-dx*255/span;px[k+1]=127.5-dy*255/span;
+    }
+    s.ctx.putImageData(s.pixels,0,0);
+    const cycle=3.7+(s.seed%137)/100, at=(s.clock+(s.seed%223)/100)%cycle;
+    const closed=pose==='idle' && at<.22 ? beat(at,0,.078,.103,.22) : 0;
+    const surface=closed>.015 ? blinkMap(s,rig.eyes,closed) : s.small;
+    s.map.setAttribute('href',surface.toDataURL());
+    if(s.actor.dataset.avArticulated!==id) s.actor.dataset.avArticulated=id;
+  }
+
+  let request=null, previous=null;
+  function enabled(){return !media.matches&&!document.body.classList.contains('fx-off');}
+  function awake(){return enabled() && !document.hidden && battle.classList.contains('active') &&
+    !document.body.classList.contains('avle-editing1580') && !(typeof paused!=='undefined'&&paused) &&
+    Object.values(sides).some(s=>rigs[s.actor.dataset.fighter]);}
+  function tick(now) {
+    request=null;if(!awake()){previous=null;return;}
+    if(previous===null || now-previous>=1000/28-1){
+      const delta=previous===null?0:Math.min(.1,(now-previous)/1000);previous=now;
+      for(const s of Object.values(sides)){s.clock+=delta;render(s);}
+    }
+    request=requestAnimationFrame(tick);
+  }
+  function wake() {
+    if(!enabled() || !battle.classList.contains('active')){
+      for(const s of Object.values(sides))delete s.actor.dataset.avArticulated;
+    }
+    for(const s of Object.values(sides)){
+      if(s.actor.dataset.avArticulated!==s.actor.dataset.fighter)delete s.actor.dataset.avArticulated;
+    }
+    if(awake()){if(request===null)request=requestAnimationFrame(tick);}
+    else{if(request!==null)cancelAnimationFrame(request);request=null;previous=null;}
+  }
+  const observe=new MutationObserver(wake);
+  for(const s of Object.values(sides)){
+    observe.observe(s.actor,{attributes:true,attributeFilter:['data-fighter','data-player-id']});
+    new ResizeObserver(()=>{
+      s.geometry=true;
+      if(s.actor.dataset.avArticulated) fit(s);
+      wake();
+    }).observe(s.actor);
+  }
+  for(const el of [battle,document.body,document.getElementById('pause')])observe.observe(el,{attributes:true,attributeFilter:['class']});
+  media.addEventListener('change',wake);document.addEventListener('visibilitychange',wake);
+  window.addEventListener('pagehide',()=>{if(request!==null)cancelAnimationFrame(request);});
+  window.AVTournamentRig={setAction,clearAction};wake();
+})();

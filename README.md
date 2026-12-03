@@ -28,6 +28,8 @@ Choose **Tournament skins** on a roster card to see that player's Avengers Serie
 
 In **Start Game → Tournament**, choose **Pumili ng fighter** on a pupil’s roster card. All ten elemental fighters are available immediately. A selected fighter follows that pupil through the bracket and into the next session. **Gamitin ang uniporme** restores the roster outfit. Earned **Tournament skins** can also be equipped.
 
+During a question, fighters breathe, blink and shift their weight over planted feet. Hair, scarves and hems sway with their own timing. On a dash or landing they trail the body and settle. Pause freezes the fighters. The system’s reduced-motion preference and the game’s effects-off setting disable this movement.
+
 The first correct answer earns an attack. Subsequent correct answers offer Attack, Heal or Defend. Attacks cycle through **Hampas-Elemento**, **Hakbang Kidlat**, **Lundag-Ipoipo** and **Bagsak-Bituin**. Damage is applied once at impact. A wrong answer or timeout shows the correct choice and hands over the turn. An armed Shield gives the same player a fresh question.
 
 ## Moving tournament panels in Layout

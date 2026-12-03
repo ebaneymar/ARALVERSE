@@ -26,6 +26,7 @@
   #battle #arena :is(#bluePhoto,#redPhoto) {animation:none!important;translate:var(--av-fx-x,0px) var(--av-fx-y,0px);rotate:var(--av-fx-rotate,0deg);scale:var(--av-fx-scale,1) var(--av-fx-height,1);transform-origin:center bottom}
   #battle #arena #redPhoto[data-fighter] {scale:calc(-1 * var(--av-fx-scale,1)) var(--av-fx-height,1)}
   #battle #arena :is(#bluePhoto,#redPhoto)[data-fighter] {left:4%!important;width:92%!important}
+  #battle #arena .side :is(#bluePhoto,#redPhoto)[data-fighter][data-av-articulated] {filter:var(--av-rig-filter) drop-shadow(1px 2px 1px #433f3230)!important}
   #battle #arena .av-battle-vs1567 {width:clamp(44px,7.6vw,115px)!important;opacity:.92}
   #battle #arena[data-skill] .av-battle-vs1567 {visibility:hidden}
   #battle #arena .av-tourney-effect {position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}

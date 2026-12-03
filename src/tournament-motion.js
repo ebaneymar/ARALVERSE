@@ -34,6 +34,7 @@
     }
   }
   function clear() {
+    window.AVTournamentRig?.clearAction();
     ctx?.setTransform(1,0,0,1,0,0);ctx?.clearRect(0,0,canvas.width,canvas.height);
     for (const actor of Object.values(actors)) {
       if (actor.dataset.pose && actor.dataset.fighter) actor.src = window.AVTournamentFighters.frame(actor.dataset.fighter);
@@ -151,6 +152,7 @@
     const depth=1-lift*.83, up=Math.min(lift*h,Math.max(0,(start.feet-.04-start.tall*depth)*h));
     position(side,direction*travel,up,lean,pose,depth*(1+.025*wind));
     position(ex.defenderSide,direction*pushed,.014*h*recoil,-12*recoil,defend>.1?'guard':'idle',1-.02*recoil);
+    window.AVTournamentRig?.setAction(ex,t);
     if(!ctx)return;
     const size=Math.max(20,Math.min(start.tall,targetStart.tall)*h);
     const sourceX=(mirror?1-start.x:start.x)*w, targetX=(mirror?1-targetStart.x:targetStart.x)*w;

@@ -53,7 +53,7 @@ def package_tournament(files, root):
     files[prefix + 'tournament-skins.js'] = (root / 'src/tournament-skins.js').read_bytes()
     for image in sorted((root / 'src/assets/tournament-fighters').glob('*.webp')):
         files[prefix + 'tournament-fighters/' + image.name] = image.read_bytes()
-    for source in ('tournament-fighters.js', 'tournament-fighters.css', 'tournament-motion.js', 'tournament-combat.js'):
+    for source in ('tournament-fighters.js', 'tournament-fighters.css', 'tournament-rig.js', 'tournament-motion.js', 'tournament-combat.js'):
         files[prefix + source] = (root / 'src' / source).read_bytes()
     for source in ('tournament-portraits.js', 'tournament-players.js', 'tournament-players.css'):
         stem, extension = source.rsplit('.', 1)
@@ -66,6 +66,7 @@ def tournament_template(template, once):
               '<script src="assets/tournament-portraits-1594.js"></script>'
               '<link rel="stylesheet" href="assets/tournament-fighters.css">'
               '<script src="assets/tournament-fighters.js"></script>'
+              '<script src="assets/tournament-rig.js" defer></script>'
               '<script src="assets/tournament-motion.js" defer></script>'
               '<script src="assets/tournament-combat.js" defer></script>'
               '<script src="assets/tournament-skins.js"></script>'
