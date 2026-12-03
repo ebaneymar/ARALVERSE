@@ -6,34 +6,34 @@
   const rigs = {
     siklab: {
       idle:[196,58,151,73,142,263,251,185], cast:[213,84,161,76,71,233,341,118], guard:[114,72,65,93,108,249,210,66],
-      hair:6, cloth:7, eyes:[[211,68,9,8,.15],[232,70,4.7,7,-.18]]},
+      hair:6, cloth:7, eyes:[[212,69,11,9,4,'#e58c4a'],[232,71,6,8,8,'#dd8e58']]},
     agos: {
       idle:[201,57,145,62,135,270,254,176], cast:[218,80,159,77,140,223,357,125], guard:[104,70,52,85,135,238,209,72],
-      hair:7, cloth:6, eyes:[[212,71,11,9,.16],[237,74,5,8,-.14]]},
+      hair:7, cloth:6, eyes:[[212,72,12,11,4,'#e49653'],[237,75,6,10,7,'#de9358']]},
     bato: {
       idle:[194,70,155,53,108,260,276,209], cast:[208,91,161,66,62,247,351,144], guard:[116,85,65,88,101,270,241,103],
-      hair:1.5, cloth:7, eyes:[[213,74,12,9,.18],[242,76,6,8,-.2]]},
+      hair:1.5, cloth:7, eyes:[[212,75,14,12,4,'#e38843'],[241,78,6.5,10,8,'#dc874b']]},
     habagat: {
       idle:[211,67,156,79,88,181,286,193], cast:[213,79,160,81,48,164,337,132], guard:[142,86,77,94,61,217,242,118],
-      hair:6, cloth:12, eyes:[[222,84,11,9,.16],[250,86,5,8,-.2]]},
+      hair:6, cloth:12, eyes:[[224,85,12.5,10,5,'#e89454'],[250.5,87,6.5,10,7,'#df8d52']]},
     kidlat: {
       idle:[187,64,145,36,124,255,250,188], cast:[198,87,146,53,47,249,345,135], guard:[122,79,76,44,88,271,212,102],
-      hair:7, cloth:9, eyes:[[204,76,11,9,.16],[230,78,5,8,-.16]]},
+      hair:7, cloth:9, eyes:[[203,77,12,11,5,'#e29751'],[230,79,6,10,8,'#e09657']]},
     alab: {
       idle:[201,61,149,46,110,192,243,168], cast:[223,78,157,66,63,166,345,120], guard:[122,78,63,95,89,217,214,78],
-      hair:5.5, cloth:10, eyes:[[211,67,10,8,.18],[232,69,5,7,-.15]]},
+      hair:5.5, cloth:10, eyes:[[210,68,10.5,9,4,'#e38a4a'],[232,71,5.8,9,8,'#dc8a4c']]},
     perlas: {
       idle:[216,65,118,136,121,249,264,165], cast:[219,83,95,103,43,235,347,120], guard:[158,84,65,119,76,252,241,90],
-      hair:12, cloth:11, eyes:[[226,75,11,10,.16],[251,77,5,8,-.18]]},
+      hair:12, cloth:11, eyes:[[226,75,13,11,5,'#e59356'],[251,78,5.8,10,8,'#da9351']]},
     luntian: {
       idle:[201,75,175,156,108,215,269,204], cast:[216,90,164,181,47,166,349,136], guard:[135,88,113,191,67,239,238,102],
-      hair:8, cloth:10, eyes:[[215,77,13,11,.15],[246,79,6,9,-.2]]},
+      hair:8, cloth:10, eyes:[[216,78,13.5,12,4,'#e99148'],[245,79,6.5,11,8,'#e68e44']]},
     amihan: {
       idle:[216,63,127,90,106,230,265,163], cast:[224,81,125,99,48,178,342,113], guard:[168,94,77,126,86,240,264,105],
-      hair:11, cloth:12, eyes:[[222,65,10,8,.13],[247,67,5,8,-.17]]},
+      hair:11, cloth:12, eyes:[[221,67,12,11,3,'#eb965a'],[246.5,69,6,11,8,'#ed9b64']]},
     sinag: {
       idle:[199,62,150,79,117,276,259,175], cast:[210,84,146,83,56,253,347,133], guard:[139,88,82,99,105,263,224,92],
-      hair:5, cloth:10, eyes:[[215,69,11,9,.15],[239,71,5,8,-.18]]}
+      hair:5, cloth:10, eyes:[[214,70,11,10,5,'#e5954f'],[239.5,73,5.7,10,9,'#dc9756']]}
   };
 
   const size = 384, grid = 56, lanes = 8, span = 96;
@@ -81,15 +81,17 @@
     const actor=document.getElementById(side+'Photo'), id='av-tournament-rig-'+side;
     const filter=primitive(defs,'filter',{id,x:'0%',y:'0%',width:'100%',height:'100%',
       primitiveUnits:'userSpaceOnUse','color-interpolation-filters':'sRGB'});
+    const lids=primitive(filter,'feImage',{preserveAspectRatio:'none',result:'eyelids'});
+    const painted=primitive(filter,'feMerge',{result:'drawing'});
+    primitive(painted,'feMergeNode',{in:'SourceGraphic'});primitive(painted,'feMergeNode',{in:'eyelids'});
     const map=primitive(filter,'feImage',{preserveAspectRatio:'none',result:'offsets'});
-    const warp=primitive(filter,'feDisplacementMap',{in:'SourceGraphic',in2:'offsets',xChannelSelector:'R',yChannelSelector:'G'});
-    const small=document.createElement('canvas'), detail=document.createElement('canvas');
-    small.width=small.height=grid; detail.width=detail.height=size;
-    const ctx=small.getContext('2d'), eyeCtx=detail.getContext('2d',{willReadFrequently:true});
+    const warp=primitive(filter,'feDisplacementMap',{in:'drawing',in2:'offsets',xChannelSelector:'R',yChannelSelector:'G'});
+    const small=document.createElement('canvas');small.width=small.height=grid;
+    const ctx=small.getContext('2d');
     const pixels=ctx.createImageData(grid,grid);
     for(let k=3;k<pixels.data.length;k+=4) pixels.data[k]=255;
     actor.style.setProperty('--av-rig-filter','url("'+document.URL.split('#')[0]+'#'+id+'")');
-    return {actor,side,map,warp,small,detail,ctx,eyeCtx,pixels,clock:0,seed:0,phase:0,geometry:true,action:null};
+    return {actor,side,map,warp,lids,small,ctx,pixels,clock:0,seed:0,phase:0,geometry:true,action:null};
   }
   const sides={blue:makeSide('blue'),red:makeSide('red')};
   // SVG operates in the photo's local coordinates. The sprite is contained, centered and
@@ -97,7 +99,7 @@
   function fit(s) {
     const rect=getComputedStyle(s.actor), w=parseFloat(rect.width), h=parseFloat(rect.height), d=Math.min(w,h);
     if(!(d>0)) return false;
-    for(const el of [s.map,s.warp]){
+    for(const el of [s.map,s.warp,s.lids]){
       el.setAttribute('x',(w-d)/2);el.setAttribute('y',h-d);el.setAttribute('width',d);el.setAttribute('height',d);
     }
     s.warp.setAttribute('scale',span*d/size);s.geometry=false;return true;
@@ -152,28 +154,23 @@
     ];
   }
 
-  // A blink moves the drawn upper lid down and compresses the existing iris underneath
-  // it. Only the small eye region needs source-pixel precision on these few frames.
-  function blinkMap(s,eyes,closed) {
-    const ctx=s.eyeCtx;ctx.drawImage(s.small,0,0,size,size);
-    const pad=23, left=Math.max(0,Math.floor(eyes[0][0]-eyes[0][2]-pad));
-    const top=Math.max(0,Math.floor(Math.min(...eyes.map(e=>e[1]-e[3]))-pad));
-    const width=Math.min(size-left,Math.ceil(eyes[1][0]+eyes[1][2]+pad-left));
-    const height=Math.min(size-top,Math.ceil(Math.max(...eyes.map(e=>e[1]+e[3]))+pad-top));
-    const rect=ctx.getImageData(left,top,width,height), px=rect.data;
-    for(let y=0,k=0;y<height;y++) for(let x=0;x<width;x++,k+=4) {
-      const sx=left+x+.5+(px[k]/255-.5)*span, sy=top+y+.5+(px[k+1]/255-.5)*span;
-      for(const [cx,cy,rx,ry,tilt] of eyes){
-        const u=(sx-cx)/rx;
-        if(Math.abs(u)>=1)continue;
-        const rim=Math.sqrt(1-u*u), mid=cy+(sx-cx)*tilt, upper=mid-ry*rim, lower=mid+ry*rim;
-        const start=upper-4.5*rim, lid=upper+(lower-upper)*closed*.975;
-        if(sy<=start || sy>=lower)continue;
-        const sourceY=sy<lid ? start+(sy-start)*(upper-start)/(lid-start) : upper+(sy-lid)*(lower-upper)/(lower-lid);
-        px[k+1]+=(sourceY-sy)*255/span;
-      }
-    }
-    ctx.putImageData(rect,left,top);return s.detail;
+  // Paint upper and lower lids over the original eyes, then pass the entire face
+  // through the same head movement. The palette and eyelid shapes follow each portrait.
+  const lidImages=new Map();
+  function lidsFor(id,step) {
+    const key=step ? id+'/'+step : 'open';
+    if(lidImages.has(key))return lidImages.get(key);
+    const rest=(10-step)/10, upper=.02-1.65*rest, lower=.02+1.48*rest;
+    function edge(y){return 'M-1.12 '+y+' Q.05 '+(y+.48)+' 1.12 '+(y-.13);}
+    let ink='';
+    if(step)rigs[id].eyes.forEach(([x,y,rx,ry,angle,skin],i)=>{
+      ink+='<defs><clipPath id="e'+i+'"><ellipse rx="1" ry="1"/></clipPath></defs>'+
+        '<g transform="translate('+x+' '+y+') rotate('+angle+') scale('+rx+' '+ry+')" clip-path="url(#e'+i+')">'+
+        '<path fill="'+skin+'" d="'+edge(upper)+' V-1.4 H-1.12Z '+edge(lower)+' V1.4 H-1.12Z"/>'+
+        '<path fill="none" stroke="#693b2b" stroke-width="'+(i?1.05:1.5)+'" stroke-linecap="round" vector-effect="non-scaling-stroke" d="'+edge(upper)+'"/></g>';
+    });
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 384 384">'+ink+'</svg>';
+    const url='data:image/svg+xml,'+encodeURIComponent(svg);lidImages.set(key,url);return url;
   }
   function render(s) {
     const id=s.actor.dataset.fighter, rig=rigs[id];
@@ -194,8 +191,9 @@
     s.ctx.putImageData(s.pixels,0,0);
     const cycle=3.7+(s.seed%137)/100, at=(s.clock+(s.seed%223)/100)%cycle;
     const closed=pose==='idle' && at<.22 ? beat(at,0,.078,.103,.22) : 0;
-    const surface=closed>.015 ? blinkMap(s,rig.eyes,closed) : s.small;
-    s.map.setAttribute('href',surface.toDataURL());
+    const lid=lidsFor(id,Math.round(closed*10));
+    if(lid!==s.lid){s.lid=lid;s.lids.setAttribute('href',lid);}
+    s.map.setAttribute('href',s.small.toDataURL());
     if(s.actor.dataset.avArticulated!==id) s.actor.dataset.avArticulated=id;
   }
 

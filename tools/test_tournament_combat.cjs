@@ -56,7 +56,7 @@ async function verifyIdle(page,f,smoke) {
 
   async function still(){
     return f.evaluate(async ()=>{
-      const maps=[...document.querySelectorAll('filter[id^="av-tournament-rig-"] feImage')];
+      const maps=[...document.querySelectorAll('filter[id^="av-tournament-rig-"] feImage[result=offsets]')];
       const state=maps.map(el=>el.getAttribute('href'));
       await new Promise(resolve=>setTimeout(resolve,240));
       return maps.length===2 && maps.every((el,i)=>el.getAttribute('href')===state[i]);
