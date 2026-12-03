@@ -71,6 +71,7 @@ def tournament_template(template, once):
               '<script src="assets/tournament-combat.js" defer></script>'
               '<script src="assets/tournament-skins.js"></script>'
               '<script src="assets/tournament-players-1594.js"></script>')
+    template = once(template, '<html lang="fil">', '<html lang="fil" data-av-mode="tournament">')
     template = once(template, '<head>', '<head>' + assets)
     start = '  $("bluePhoto").onerror=function(){this.onerror=null;this.src=MQ_BATTLE_PLACEHOLDER};'
     end = '  $("redPhoto").src=mqBattleImage(r);'

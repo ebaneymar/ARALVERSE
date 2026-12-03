@@ -15,6 +15,29 @@ async function frameFor(page) {
     document.getElementById('gameFrame')?.contentDocument?.readyState==='complete');
   return page.frames().find(f=>f.parentFrame());
 }
+async function checkArena(f) {
+  const state=await f.evaluate(()=>{
+    const box=selector=>document.querySelector(selector).getBoundingClientRect();
+    const arena=box('#arena'), question=box('#question');
+    const players=['blue','red'].map(side=>{
+      const photo=box('#'+side+'Photo'), hp=box('#'+side+'Hp');
+      return photo.height>=90 && photo.top>=arena.top-1 && photo.bottom<=arena.bottom+1 &&
+        hp.height>0 && hp.top>=arena.top-1 && hp.bottom<=arena.bottom+1;
+    });
+    const buttons=[...document.querySelectorAll('#answers button')];
+    const choices=buttons.length===3 && buttons.every(button=>{
+      const r=button.getBoundingClientRect();
+      return r.top>=question.bottom-1 && r.bottom<=innerHeight+1 &&
+        button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    });
+    return {height:arena.height, above:arena.bottom<=question.top+1, players, choices,
+      font:parseFloat(getComputedStyle(document.getElementById('question')).fontSize)};
+  });
+  assert.ok(state.height>=220 && state.above, 'Schoolyard occupies space above the question: '+JSON.stringify(state));
+  assert.ok(state.players.every(Boolean), 'Both fighters and HP bars are inside the schoolyard');
+  assert.ok(state.choices, 'All three live answer buttons are visible and clickable');
+  return state.font;
+}
 async function verifyIdle(page,f,smoke) {
   const current=await snapshot(f);
   await f.waitForFunction(()=>['blue','red'].every(side=>{
@@ -104,6 +127,9 @@ async function verifyFighters(page,smoke=false) {
     await gallery().locator('[data-fighter="'+picked[i]+'"]').click();await gallery().waitFor({state:'hidden'});
   }
   assert.deepEqual(await rosterSnapshot(),originalRoster);
+  const projector=page.locator('[data-projector-toggle]');
+  const wasOn=await projector.getAttribute('aria-pressed')==='true';
+  if(!wasOn)await projector.click();
   if(!smoke){
     await page.evaluate(()=>launchGame('tournament'));f=await frameFor(page);
     for(let i=0;i<4;i++) {
@@ -125,6 +151,19 @@ async function verifyFighters(page,smoke=false) {
   }
   assert.equal(await f.locator('#answers button:visible').count(),3);
   if(process.env.ARALVERSE_FIGHTER_SHOTS)await page.screenshot({path:process.env.ARALVERSE_FIGHTER_SHOTS+'-arena.png'});
+  // Enter a live match with projector mode already on, including in the packaged Windows app.
+  assert.equal(await f.locator('html').evaluate(el=>el.classList.contains('av-projector')),true);
+  const large=await checkArena(f);
+  if(!smoke){
+    const original=page.viewportSize();
+    for(const viewport of [{width:1917,height:997},{width:1280,height:720}]){
+      await page.setViewportSize(viewport);await checkArena(f);
+    }
+    await page.setViewportSize(original);
+    await projector.click();assert.ok(await checkArena(f)<large,'Projector enlarges the live question');
+    await projector.click();await checkArena(f);
+    await page.locator('[data-projector-tools]').click();
+  }
   await verifyIdle(page,f,smoke);
   if(!smoke){
     for(const reason of ['wrong','timeout']){
@@ -182,6 +221,7 @@ async function verifyFighters(page,smoke=false) {
       break;
     }
   }
+  if(!wasOn)await projector.click();
   if(smoke)return;
   assert.deepEqual([...new Set(moves.slice(0,4))].sort(),['dash','pulse','spiral','star']);
   assert.ok(moves.every((v,i)=>!i||v!==moves[i-1]));
@@ -196,7 +236,7 @@ if(require.main===module)(async()=>{
   try{
     const page=await browser.newPage({viewport:{width:1366,height:768}});page.setDefaultTimeout(14000);
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.addInitScript(()=>{if(window===top)window.mathAPangDesktop={isDesktop:true,saveNow:async()=>({ok:true}),activation:{status:async()=>({state:'trial',canPlay:true,activated:false,remainingDays:7})},updater:{info:async()=>({version:'1.5.102',configured:false,config:{autoCheck:false}}),onProgress:()=>()=>{}}};});
+    await page.addInitScript(()=>{if(window===top)window.mathAPangDesktop={isDesktop:true,saveNow:async()=>({ok:true}),activation:{status:async()=>({state:'trial',canPlay:true,activated:false,remainingDays:7})},updater:{info:async()=>({version:'1.5.103',configured:false,config:{autoCheck:false}}),onProgress:()=>()=>{}}};});
     await page.goto(pathToFileURL(path.resolve(process.argv[2],'game.html')).href);
     await page.waitForFunction(()=>window.AVActivation1581?.getStatus().canPlay);
     await page.locator('#avPortalStart').click();await page.locator('#mqChangeCurriculumBtn').click();
@@ -204,6 +244,6 @@ if(require.main===module)(async()=>{
     await page.locator('#mqCurriculumTopic').selectOption('m2_subtraction');await page.locator('#mqCurriculumContinue').click();
     await page.locator('#modeMenu .tournament-card').click();
     await verifyFighters(page);assert.deepEqual(errors,[]);
-    console.log('PASS: Tournament menu, ten saved outfit choices, visible hair and costume motion with grounded feet, motion controls, correct-only posed attacks, no HP on mistakes or timeouts, pause, non-repeating skills, bracket progression and one medal.');
+    console.log('PASS: Tournament menu, visible projector arena with live choices, ten saved outfit choices, visible hair and costume motion with grounded feet, motion controls, correct-only posed attacks, no HP on mistakes or timeouts, pause, non-repeating skills, bracket progression and one medal.');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -30,12 +30,12 @@ html.av-projector body #petReviewDialog{width:min(980px,96vw)!important;max-heig
 html.av-projector body #petReviewDialog :is(#petReviewPrompt,#petReviewVisual){font-size:var(--projected-question)!important}
 html.av-projector body #petReviewDialog :is(#petReviewChoices,#petReviewAnswer){font-size:var(--projected-choice)!important}
 
-/* Give the live question first place in the legacy battle layouts. */
-html.av-projector[data-av-projector-frame] body :is(#game,#battle) #fullscreen-wrapper,
+/* Legacy arenas put the question first. Tournament sizes its schoolyard and choices with its own grid. */
+html.av-projector[data-av-projector-frame]:not([data-av-mode="tournament"]) body :is(#game,#battle) #fullscreen-wrapper,
 html.av-projector[data-av-projector-frame] body #game #main-game-area{display:flex!important;flex-direction:column!important;height:auto!important;max-height:none!important;overflow:visible!important}
 html.av-projector[data-av-projector-frame] body :is(#game,#battle).active{overflow:auto!important}
-html.av-projector[data-av-projector-frame] body :is(#game,#battle) #top-stats-bar{order:-2!important}
-html.av-projector[data-av-projector-frame] body :is(#game,#battle) #fullscreen-wrapper :is(.qa,.question-area){order:-1!important;display:flex!important;flex-direction:column!important;flex:none!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;gap:10px!important;padding:clamp(12px,2vw,28px)!important}
+html.av-projector[data-av-projector-frame]:not([data-av-mode="tournament"]) body :is(#game,#battle) #top-stats-bar{order:-2!important}
+html.av-projector[data-av-projector-frame]:not([data-av-mode="tournament"]) body :is(#game,#battle) #fullscreen-wrapper :is(.qa,.question-area){order:-1!important;display:flex!important;flex-direction:column!important;flex:none!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;gap:10px!important;padding:clamp(12px,2vw,28px)!important}
 html.av-projector[data-av-projector-frame] body :is(#game,#battle) :is(#fullscreen-wrapper,.question-box) :is(#question,#questionPrompt),
 html.av-projector[data-av-projector-frame] body #battleScreen #questionBox #questionText{font-size:var(--projected-question)!important;line-height:1.18!important;height:auto!important;max-height:none!important;overflow-wrap:anywhere!important}
 html.av-projector[data-av-projector-frame] body :is(#game,#battle) :is(#fullscreen-wrapper,.question-box) :is(#equation,#display){font-size:clamp(26px,3.3vw,54px)!important;line-height:1.2!important;max-height:none!important}
