@@ -4,6 +4,7 @@ const {pathToFileURL} = require('node:url');
 const names = ['siklab','agos','bato','habagat','kidlat','alab','perlas','luntian','amihan','sinag'];
 const pupils = ['Juan','Maya','Leo','Lira'].map((name,i)=>({id:'elemental-'+i,name,image:''}));
 const picked = ['kidlat','perlas','habagat','sinag'];
+const normalSkills = ['dash','pulse','spiral','star'];
 const snapshot = f => f.evaluate(()=>({side:turn,round,blue:active('blue').hp,red:active('red').hp}));
 async function answer(f,yes) {
   const row = f.locator('#answers');
@@ -50,6 +51,42 @@ async function checkFullscreen(page,f) {
   for(const side of ['blue','red'])assert.ok((await f.locator('#'+side+'Photo').boundingBox()).height>90);
   await f.locator('[data-projector-tools]').click();await f.locator('#fullBtn').click();
   await f.waitForFunction(()=>!document.fullscreenElement&&!window.frameElement.ownerDocument.fullscreenElement);
+}
+async function verifyVenuesAndSkills(f) {
+  const result=await f.evaluate(async ids=>{
+    const a=document.getElementById('arena'), savedRounds=tRounds, savedIndex=tCurrentRound;
+    const venues=[];
+    try {
+      for(let count=2;count<=21;count++){
+        tRounds=makeTournamentRounds(Array.from({length:count},(_,id)=>({id})));
+        const stages=[];
+        for(tCurrentRound=0;tCurrentRound<tRounds.length-1;tCurrentRound++){
+          AVTournamentCombat.beginMatch('main');
+          stages.push({id:a.dataset.venue,image:getComputedStyle(a).backgroundImage});
+        }
+        venues.push(stages);
+      }
+      AVTournamentCombat.beginMatch('bronze');
+      if(a.dataset.venue!=='athletics-oval')throw Error('Bronze venue');
+      for(const css of new Set(venues.flat().map(v=>v.image))){
+        const pic=new Image();pic.src=css.match(/url\(["']?([^"')]+)/)[1];await pic.decode();
+        if(pic.naturalWidth<700)throw Error('Venue failed to load '+pic.src);
+      }
+    } finally {tRounds=savedRounds;tCurrentRound=savedIndex;AVTournamentCombat.beginMatch('main');AVTournamentCombat.refreshHud();}
+    const drawn=ids.map(id=>{
+      const skill=AVTournamentFighters.signatureFor(id),canvas=document.createElement('canvas');canvas.width=380;canvas.height=155;
+      const c=canvas.getContext('2d');AVTournamentSignatures.draw(c,id,.48,skill.hitAt,45,73,330,75,135,95,'#ffdf80');
+      if(!c.getImageData(0,0,380,155).data.some((v,i)=>i%4===3&&v))throw Error('Empty signature '+id);
+      return {name:skill.name,frame:canvas.toDataURL()};
+    });
+    return {venues:venues.map(s=>s.map(v=>v.id)),uniqueFrames:new Set(drawn.map(s=>s.frame)).size,names:drawn.map(s=>s.name)};
+  },names);
+  for(const stages of result.venues){
+    assert.equal(new Set(stages).size,stages.length);
+    assert.equal(stages.at(-1),'fiesta-stage');
+    if(stages.length>1)assert.equal(stages.at(-2),'covered-court');
+  }
+  assert.equal(result.uniqueFrames,10);assert.equal(new Set(result.names).size,10);
 }
 async function verifyIdle(page,f,smoke) {
   const current=await snapshot(f);
@@ -163,6 +200,7 @@ async function verifyFighters(page,smoke=false) {
     assert.equal(await f.locator('#'+side+'Hp').evaluate(el=>el.parentElement.getAttribute('aria-valuenow')),'100');
   }
   assert.equal(await f.locator('#answers button:visible').count(),3);
+  assert.equal(await f.locator('#arena').getAttribute('data-venue'),'covered-court');
   if(process.env.ARALVERSE_FIGHTER_SHOTS)await page.screenshot({path:process.env.ARALVERSE_FIGHTER_SHOTS+'-arena.png'});
   // Enter a live match with projector mode already on, including in the packaged Windows app.
   assert.equal(await f.locator('html').evaluate(el=>el.classList.contains('av-projector')),true);
@@ -179,6 +217,7 @@ async function verifyFighters(page,smoke=false) {
   }
   await verifyIdle(page,f,smoke);
   if(!smoke){
+    await verifyVenuesAndSkills(f);
     for(const reason of ['wrong','timeout']){
       const before=await snapshot(f);
       if(reason==='wrong')await answer(f,false);else await f.evaluate(()=>{startAt-=maxSec*1000+200;});
@@ -186,7 +225,9 @@ async function verifyFighters(page,smoke=false) {
       assert.equal(await f.locator('.av-tourney-cue').isVisible(),false);
       assert.equal(await f.locator('#arena [data-pose]').count(),0);
       await f.waitForFunction(previous=>round===previous+1,before.round);
-      const after=await snapshot(f);assert.deepEqual([after.blue,after.red],[before.blue,before.red]);assert.notEqual(after.side,before.side);
+      const after=await snapshot(f), other=before.side==='blue'?'red':'blue';
+      assert.equal(after[before.side],before[before.side]-(reason==='wrong'?12:0));assert.equal(after[other],before[other]);
+      assert.notEqual(after.side,before.side);
     }
   }
   await f.evaluate(smoke=>{
@@ -202,16 +243,36 @@ async function verifyFighters(page,smoke=false) {
       if(!smoke && events.length===1) document.getElementById('pauseBtn').click();
     }).observe(arena,{attributes:true,attributeFilter:['data-skill']});
   },smoke);
-  const moves=[];
+  const moves=[], correct={blue:0,red:0}, spent={blue:false,red:false};
+  let held=false, actions=0;
   while(moves.length<12){
     const before=await snapshot(f),target=before.side==='blue'?'red':'blue';
     const original=await f.locator('#answers button').evaluateAll(buttons=>buttons.map(b=>b.dataset.a));
     await answer(f,true);
-    if(moves.length)await f.locator('[data-mq-action="attack"]').click();
+    ++correct[before.side];++actions;
+    const ready=correct[before.side]>=2&&!spent[before.side];
+    if(actions>1){
+      const attack=f.locator('[data-mq-action="attack"]');
+      await attack.waitFor();
+      const signature=await f.locator('#'+before.side+'Photo').evaluate(img=>AVTournamentFighters.signatureFor(img.dataset.fighter).name);
+      assert.equal((await attack.textContent()).includes(signature),ready);
+      if(ready&&!held&&!smoke){
+        held=true;await f.locator('[data-mq-action="heal"]').click();
+        await f.waitForFunction(previous=>round===previous+1,before.round);
+        assert.equal(await f.locator('#'+before.side+'Side .av-team-label1567').getAttribute('data-charge'),'Handa!');
+        continue;
+      }
+      await attack.click();
+    }
     const count=moves.length+1;
     await f.waitForFunction(n=>window.testTournamentCasts.length===n,count);
     const event=await f.evaluate(()=>window.testTournamentCasts.at(-1));
     assert.deepEqual(event.buttons,original);assert.ok(event.locked&&event.correct&&event.damage>0);
+    if(ready){
+      assert.equal(event.skill,'signature-'+await f.locator('#'+before.side+'Photo').getAttribute('data-fighter'));
+      assert.equal(await f.locator('#'+before.side+'Side .av-team-label1567').getAttribute('data-charge'),'Nagamit');
+      spent[before.side]=true;
+    }else assert.ok(normalSkills.includes(event.skill));
     moves.push(event.skill);
     if(count===1&&!smoke) {
       await f.locator('#pause.show').waitFor();const frozen=await snapshot(f);
@@ -235,13 +296,27 @@ async function verifyFighters(page,smoke=false) {
     }
   }
   if(!smoke){
-    assert.deepEqual([...new Set(moves.slice(0,4))].sort(),['dash','pulse','spiral','star']);
-    assert.ok(moves.every((v,i)=>!i||v!==moves[i-1]));
+    const normals=moves.filter(s=>normalSkills.includes(s));
+    assert.deepEqual([...new Set(normals.slice(0,4))].sort(),normalSkills);
+    assert.ok(normals.every((v,i)=>!i||v!==normals[i-1]));
+    assert.deepEqual(spent,{blue:true,red:true});
     await f.locator('#tNextMatch').click();await f.locator('#battle.active').waitFor();
     assert.equal(await f.locator('#bluePhoto').getAttribute('data-fighter'),'habagat');
     assert.equal(await f.locator('#redPhoto').getAttribute('data-fighter'),'sinag');
   }
   await checkFullscreen(page,f);
+  if(!smoke){
+    const before=await snapshot(f),side=before.side,other=side==='blue'?'red':'blue';
+    assert.equal(await f.locator('#'+side+'Side .av-team-label1567').getAttribute('data-charge'),'Skill 0/2');
+    await f.evaluate(()=>{mqShieldActive[turn]=true;});await answer(f,false);
+    await f.waitForFunction(()=>!locked);
+    assert.equal((await snapshot(f)).side,side);assert.equal((await snapshot(f))[side],before[side]-12);
+    await f.evaluate(()=>{active(turn).hp=5;update();});
+    await answer(f,false);
+    await f.locator('#tournamentMatchResult.active').waitFor();
+    assert.equal((await snapshot(f))[side],0);assert.equal((await snapshot(f))[other],before[other]);
+    assert.equal(await f.evaluate(side=>getStudentRewards(active(side).id).medals,other),1);
+  }
   if(!wasOn)await projector.click();
 }
 module.exports={verifyFighters};
@@ -251,7 +326,7 @@ if(require.main===module)(async()=>{
   try{
     const page=await browser.newPage({viewport:{width:1366,height:768}});page.setDefaultTimeout(14000);
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.addInitScript(()=>{if(window===top)window.mathAPangDesktop={isDesktop:true,saveNow:async()=>({ok:true}),activation:{status:async()=>({state:'trial',canPlay:true,activated:false,remainingDays:7})},updater:{info:async()=>({version:'1.5.103',configured:false,config:{autoCheck:false}}),onProgress:()=>()=>{}}};});
+    await page.addInitScript(()=>{if(window===top)window.mathAPangDesktop={isDesktop:true,saveNow:async()=>({ok:true}),activation:{status:async()=>({state:'trial',canPlay:true,activated:false,remainingDays:7})},updater:{info:async()=>({version:'1.5.104',configured:false,config:{autoCheck:false}}),onProgress:()=>()=>{}}};});
     await page.goto(pathToFileURL(path.resolve(process.argv[2],'game.html')).href);
     await page.waitForFunction(()=>window.AVActivation1581?.getStatus().canPlay);
     await page.locator('#avPortalStart').click();await page.locator('#mqChangeCurriculumBtn').click();
@@ -259,6 +334,6 @@ if(require.main===module)(async()=>{
     await page.locator('#mqCurriculumTopic').selectOption('m2_subtraction');await page.locator('#mqCurriculumContinue').click();
     await page.locator('#modeMenu .tournament-card').click();
     await verifyFighters(page);assert.deepEqual(errors,[]);
-    console.log('PASS: Tournament menu, visible projector arena with live choices, ten saved outfit choices, visible hair and costume motion with grounded feet, motion controls, correct-only posed attacks, no HP on mistakes or timeouts, pause, non-repeating skills, bracket progression and one medal.');
+    console.log('PASS: Tournament venues for 2–21 pupils, projector layout, ten unique signatures, per-player charge and banking, correct-only attacks, 12 HP per wrong answer, quiet timeouts, shield and knockout scoring.');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -53,7 +53,9 @@ def package_tournament(files, root):
     files[prefix + 'tournament-skins.js'] = (root / 'src/tournament-skins.js').read_bytes()
     for image in sorted((root / 'src/assets/tournament-fighters').glob('*.webp')):
         files[prefix + 'tournament-fighters/' + image.name] = image.read_bytes()
-    for source in ('tournament-fighters.js', 'tournament-fighters.css', 'tournament-rig.js', 'tournament-motion.js', 'tournament-combat.js'):
+    for image in sorted((root / 'src/assets/tournament-arenas').glob('*.webp')):
+        files[prefix + 'tournament-arenas/' + image.name] = image.read_bytes()
+    for source in ('tournament-fighters.js', 'tournament-fighters.css', 'tournament-rig.js', 'tournament-signatures.js', 'tournament-motion.js', 'tournament-combat.js'):
         files[prefix + source] = (root / 'src' / source).read_bytes()
     for source in ('tournament-portraits.js', 'tournament-players.js', 'tournament-players.css'):
         stem, extension = source.rsplit('.', 1)
@@ -67,6 +69,7 @@ def tournament_template(template, once):
               '<link rel="stylesheet" href="assets/tournament-fighters.css">'
               '<script src="assets/tournament-fighters.js"></script>'
               '<script src="assets/tournament-rig.js" defer></script>'
+              '<script src="assets/tournament-signatures.js" defer></script>'
               '<script src="assets/tournament-motion.js" defer></script>'
               '<script src="assets/tournament-combat.js" defer></script>'
               '<script src="assets/tournament-skins.js"></script>'
@@ -78,7 +81,21 @@ def tournament_template(template, once):
     left = template.index(start)
     right = template.index(end, left) + len(end)
     assert template[left:right].count('\n') == 3
-    template = once(template, template[left:right], '  AVTournamentPlayers1594.paint("blue", b);\n  AVTournamentPlayers1594.paint("red", r);')
+    template = once(template, template[left:right], '  AVTournamentPlayers1594.paint("blue", b);\n  AVTournamentPlayers1594.paint("red", r);\n  window.AVTournamentCombat?.refreshHud();')
+    # These are the four real match entry points, including finals games with swapped sides.
+    for anchor, start in [
+            ('  // Re-read each participant from the CURRENT saved roster by ID.', "AVTournamentCombat.beginMatch('main');"),
+            ('  function launchSeriesBattle(){', "AVTournamentCombat.beginMatch('main');"),
+            ('  function startBronze(){', "AVTournamentCombat.beginMatch('bronze');"),
+            ('  function launchSnapshot(snap){', 'AVTournamentCombat.beginMatch(snap.kind,true);')]:
+        index = template.index(anchor)
+        match = template.index('show(', index)
+        assert 'battle' in template[match:match+16]
+        template = template[:match] + start + '\n    ' + template[match:]
+    template = once(template, '    mqRecordAnswerStat(player,true,elapsed);',
+                    '    mqRecordAnswerStat(player,true,elapsed);\n    AVTournamentCombat.recordCorrect(turn);')
+    template = once(template, '        detail:`${dmg} DAMAGE`',
+                    '        detail:[AVTournamentCombat.ready(side)?.name, dmg+" DAMAGE"].filter(Boolean).join(" · ")')
     # Local desktop files can allow fullscreen only on the host document. The host already
     # provides projector controls when its game frame fills the screen.
     template = once(template, '''      if(!document.fullscreenElement){
@@ -114,7 +131,7 @@ def tournament_template(template, once):
     assert template.count(wrong_fx) == 2
     template = template.replace(wrong_fx,'')
     template = once(template, 'Kapag mali o naubos ang oras, may counterattack ang kalaban.',
-                    'Kapag mali o naubos ang oras, makikita ang tamang sagot at lilipat ang turno.')
+                    'Kapag mali ang sagot, bawas 12 HP. Kapag naubos ang oras, makikita ang tamang sagot at lilipat ang turno.')
     template = once(template, 'activated SHIELD for one mistake.', 'activated SHIELD for one extra question after a miss.')
     template = once(template, 'function resetStrategy(){\n    window.mqStrategySuccessfulMoves',
                     'function resetStrategy(){\n    window.AVTournamentCombat?.reset();\n    window.mqStrategySuccessfulMoves')

@@ -133,8 +133,8 @@
   }
   function setAction(ex,t) {
     if(ex.reduced) return;
-    sides[ex.side].action=gesture(ex.skill.id,t,ex.skill.hitAt,false);
-    sides[ex.defenderSide].action=gesture(ex.skill.id,t,ex.skill.hitAt,true);
+    sides[ex.side].action=gesture(ex.skill.motion || ex.skill.id,t,ex.skill.hitAt,false);
+    sides[ex.defenderSide].action=gesture(ex.skill.motion || ex.skill.id,t,ex.skill.hitAt,true);
   }
   function clearAction() {sides.blue.action=sides.red.action=null;}
   const rest={drive:0,bend:0,reach:0,trail:0};

@@ -134,7 +134,7 @@
     if(canvas.width!==Math.round(w*dpr))canvas.width=Math.round(w*dpr);
     if(canvas.height!==Math.round(h*dpr))canvas.height=Math.round(h*dpr);
     ctx?.setTransform(dpr,0,0,dpr,0,0);ctx?.clearRect(0,0,w,h);
-    const kind=ex.skill.id,hit=ex.skill.hitAt, side=ex.side, mirror=side==='red',col=ex.color;
+    const kind=ex.skill.motion || ex.skill.id, fighter=ex.skill.fighter, hit=ex.skill.hitAt, side=ex.side, mirror=side==='red',col=ex.color;
     let ax=.25, lift=0,lean=0;
     const wind=gate(t,.01,.14,.20,.32);
     ax-=wind*.026;lean-=wind*8;
@@ -142,6 +142,14 @@
     if(kind==='dash'){ax+=.425*gate(t,.19,.46,.58,.91);lean+=20*gate(t,.19,.39,.52,.8);lift=.045*arc(t,.22,.62);}
     if(kind==='spiral'){ax+=.36*gate(t,.21,.56,.7,.96);lift=.26*arc(t,.22,.72);lean+=21*Math.sin(t*9)*gate(t,.18,.32,.67,.9);}
     if(kind==='star'){ax+=.17*gate(t,.15,.42,.69,.96);lift=.30*arc(t,.15,.65);lean+=-16*gate(t,.15,.32,.48,.75)+13*gate(t,.49,.61,.68,.8);}
+    if(fighter==='bato'){ax=.25+.045*gate(t,.24,.45,.70,.90);lift=.12*arc(t,.18,.46);lean=12*gate(t,.43,.50,.64,.84);}
+    if(fighter==='habagat')lean+=20*Math.sin(t*16)*gate(t,.20,.34,.61,.84);
+    if(fighter==='kidlat')ax+=.045*arc(t,.16,.33)-.035*arc(t,.31,.42);
+    if(fighter==='amihan'){lift=.33*arc(t,.15,.77);lean+=10*gate(t,.48,.62,.74,.88);}
+    if(fighter==='sinag'){ax=.25+.04*arc(t,.20,.88);lift=.15*arc(t,.18,.79);lean=0;}
+    if(fighter==='perlas')lean-=13*arc(t,.25,.57);
+    if(fighter==='alab')lean+=13*Math.sin(t*19)*gate(t,.20,.32,.65,.85);
+    if(fighter==='luntian')lean+=8*gate(t,.36,.50,.65,.85);
     let recoil=gate(t,hit,hit+.055,hit+.09,.97);
     if(ex.reduced){ax=.25;lift=0;lean=0;recoil=0;}
     const defend=gate(t,.34,.48,.81,.94), pose=t<.15||t>.92?'idle':'cast';
@@ -162,10 +170,11 @@
     ctx.lineCap='round';ctx.lineJoin='round';
     const target=targetX+pushed-size*.055;
     if(!ex.reduced){
-      if(kind==='pulse') projectile(t,hit,sourceX+size*.16,sy,target,dy,size,col);
-      if(kind==='dash') lightning(t,hit,sourceX,sy,target,dy,size,col);
-      if(kind==='spiral') vortex(t,hit,sourceX+travel,sy-up,target,dy,size,col);
-      if(kind==='star') fallingStars(t,hit,target,dy,size,col);
+      if(fighter) window.AVTournamentSignatures.draw(ctx,fighter,t,hit,sourceX+size*.16,sy,target,dy,base,size,col);
+      else if(kind==='pulse') projectile(t,hit,sourceX+size*.16,sy,target,dy,size,col);
+      else if(kind==='dash') lightning(t,hit,sourceX,sy,target,dy,size,col);
+      else if(kind==='spiral') vortex(t,hit,sourceX+travel,sy-up,target,dy,size,col);
+      else if(kind==='star') fallingStars(t,hit,target,dy,size,col);
       impact(t,hit,target,dy,size,col);
     }
     if(t>=hit&&t<.96){

@@ -3,18 +3,22 @@
   'use strict';
   const directory = 'assets/tournament-fighters/';
   const catalog = [
-    {id:'siklab',  name:'Siklab',  element:'Apoy',    outfit:'Baluting tanso',          color:'#ff8353'},
-    {id:'agos',    name:'Agos',    element:'Tubig',   outfit:'Damit ng mandaragat',     color:'#53dbf5'},
-    {id:'bato',    name:'Bato',    element:'Lupa',    outfit:'Baluting bato',           color:'#dfae60'},
-    {id:'habagat', name:'Habagat', element:'Hangin',  outfit:'Diyaket ng piloto',       color:'#7ad9e7'},
-    {id:'kidlat',  name:'Kidlat',  element:'Liwanag', outfit:'Lilang diyaket ng kidlat',color:'#ffe05e'},
-    {id:'alab',    name:'Alab',    element:'Apoy',    outfit:'Balabal ng pista',        color:'#ffb742'},
-    {id:'perlas',  name:'Perlas',  element:'Tubig',   outfit:'Balabal na may perlas',   color:'#8edfff'},
-    {id:'luntian', name:'Luntian', element:'Lupa',    outfit:'Ponchong may dahon',     color:'#b1ea70'},
-    {id:'amihan',  name:'Amihan',  element:'Hangin',  outfit:'Diyaket na may pakpak',  color:'#d7c3ff'},
-    {id:'sinag',   name:'Sinag',   element:'Liwanag', outfit:'Ginintuang balabal',      color:'#ffd582'}
+    {id:'siklab',  name:'Siklab',  element:'Apoy',    outfit:'Baluting tanso',          color:'#ff8353', signature:'Lawin ng Apoy', motion:'pulse'},
+    {id:'agos',    name:'Agos',    element:'Tubig',   outfit:'Damit ng mandaragat',     color:'#53dbf5', signature:'Daluyong ng Ilog', motion:'pulse'},
+    {id:'bato',    name:'Bato',    element:'Lupa',    outfit:'Baluting bato',           color:'#dfae60', signature:'Yugyog ng Lupa', motion:'star'},
+    {id:'habagat', name:'Habagat', element:'Hangin',  outfit:'Diyaket ng piloto',       color:'#7ad9e7', signature:'Ikot ng Habagat', motion:'dash'},
+    {id:'kidlat',  name:'Kidlat',  element:'Liwanag', outfit:'Lilang diyaket ng kidlat',color:'#ffe05e', signature:'Guhit ng Kidlat', motion:'dash'},
+    {id:'alab',    name:'Alab',    element:'Apoy',    outfit:'Balabal ng pista',        color:'#ffb742', signature:'Sayaw ng Siga', motion:'spiral'},
+    {id:'perlas',  name:'Perlas',  element:'Tubig',   outfit:'Balabal na may perlas',   color:'#8edfff', signature:'Alon ng Perlas', motion:'pulse'},
+    {id:'luntian', name:'Luntian', element:'Lupa',    outfit:'Ponchong may dahon',     color:'#b1ea70', signature:'Yakap ng Baging', motion:'pulse'},
+    {id:'amihan',  name:'Amihan',  element:'Hangin',  outfit:'Diyaket na may pakpak',  color:'#d7c3ff', signature:'Pakpak ng Amihan', motion:'star'},
+    {id:'sinag',   name:'Sinag',   element:'Liwanag', outfit:'Ginintuang balabal',      color:'#ffd582', signature:'Sinag ng Araw', motion:'spiral'}
   ];
   const byId = new Map(catalog.map(f => [f.id,f]));
+  function signatureFor(id) {
+    const f = byId.get(id);
+    return f ? {id:'signature-'+f.id, fighter:f.id, name:f.signature, motion:f.motion, duration:2190, hitAt:.64} : null;
+  }
   const storageKey = id => 'avTournamentSkin:' + id;
   const frame = (id,pose='idle') => directory + id + '-' + pose + '.webp';
   const loaded = new Map();
@@ -58,9 +62,11 @@
         const name = document.createElement('strong'), outfit = document.createElement('small');
         button.type = 'button'; button.dataset.fighter = fighter.id;
         button.style.setProperty('--element',fighter.color);
-        button.setAttribute('aria-label',fighter.name+' · '+fighter.element+' · '+fighter.outfit);
+        button.setAttribute('aria-label',fighter.name+' · '+fighter.element+' · '+fighter.outfit+' · '+fighter.signature);
         img.src = frame(fighter.id); img.alt = ''; name.textContent = fighter.name; outfit.textContent = fighter.outfit;
-        button.append(img,name,outfit); button.onclick = () => choose(fighter.id); grid.append(button);
+        const skill = document.createElement('small');
+        skill.className = 'av-fighter-signature'; skill.textContent = fighter.signature;
+        button.append(img,name,outfit,skill); button.onclick = () => choose(fighter.id); grid.append(button);
       }
       section.append(title,grid); dialog.querySelector('.av-fighter-groups').append(section);
     }
@@ -109,5 +115,5 @@
     };
     return button;
   }
-  window.AVTournamentFighters = {fighterFor,storageKey,frame,preload,rosterButton,refreshCards,color:id => byId.get(id)?.color};
+  window.AVTournamentFighters = {fighterFor,signatureFor,storageKey,frame,preload,rosterButton,refreshCards,color:id => byId.get(id)?.color};
 })();

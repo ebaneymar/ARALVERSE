@@ -12,7 +12,7 @@ Use **Tapusin ang galaw** to skip to the outcome, **Ulitin ang galaw** to replay
 
 ## Tournament players
 
-The schoolyard match shows each name, rank badge and live HP in the upper corners. Reward counters sit beside the players, with the question, countdown and answer buttons below.
+Each arena shows each name, rank badge and live HP in the upper corners. Reward counters sit beside the players, with the question, countdown and answer buttons below.
 
 Use **♂ Lalaki** or **♀ Babae** on each roster card to choose that student’s standard uniform. Each choice is saved for that player. A new roster entry starts with neither icon selected.
 
@@ -30,7 +30,11 @@ In **Start Game → Tournament**, choose **Pumili ng fighter** on a pupil’s ro
 
 During a question, fighters breathe, blink and shift their weight over planted feet. Hair, scarves and hems sway with their own timing. On a dash or landing they trail the body and settle. Pause freezes the fighters. The system’s reduced-motion preference and the game’s effects-off setting disable this movement.
 
-The first correct answer earns an attack. Subsequent correct answers offer Attack, Heal or Defend. Attacks cycle through **Hampas-Elemento**, **Hakbang Kidlat**, **Lundag-Ipoipo** and **Bagsak-Bituin**. Damage is applied once at impact. A wrong answer or timeout shows the correct choice and hands over the turn. An armed Shield gives the same player a fresh question.
+The first correct answer earns an attack. Subsequent correct answers offer Attack, Heal or Defend. Attacks cycle through **Hampas-Elemento**, **Hakbang Kidlat**, **Lundag-Ipoipo** and **Bagsak-Bituin**. Damage is applied once at impact. A wrong answer costs the answering pupil 12 HP. A timeout shows the answer and hands over the turn at the same HP. An armed Shield gives the same player a fresh question if they still have HP.
+
+Each elemental fighter earns a signature after that pupil’s second correct answer in a match. The next Attack uses it automatically. Heal and Defend keep it ready. The team label shows progress and the Attack button names the ready skill. Each player can use one signature during a match, including an entire best-of-three Final. Damage follows the same rules as every other Attack.
+
+The arena changes with the bracket round. Larger brackets move from the schoolyard through the athletics oval or reading garden. Semifinalists play on the covered court, the third-place match takes place on the oval and the Grand Finals use the school fiesta stage. All match artwork is included for offline play.
 
 ## Moving tournament panels in Layout
 

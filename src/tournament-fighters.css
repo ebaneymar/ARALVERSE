@@ -37,3 +37,11 @@
 @media(max-width:650px) {
   #battle #arena .av-tourney-cue {top:102px;max-width:70%}
 }
+
+#avTournamentFighters .av-fighter-signature {color:var(--element);margin-top:3px;font-weight:750}
+#battle #arena .av-team-label1567[data-charge]::after {
+  content:attr(data-charge);margin-inline-start:.5em;padding-inline-start:.5em;border-inline-start:1px solid #ffffff80;
+  font:700 clamp(10px,.84vw,14px)/1 'Segoe UI',sans-serif;color:#fff4bb;letter-spacing:0;
+}
+#battle #arena .av-team-label1567[data-ready=true]::after {color:#fff5a7;text-shadow:0 1px 3px #583600}
+#battle .av-match-info1567[data-venue]::after {content:attr(data-venue);display:block;color:#ffe7ad;font:650 clamp(9px,.8vw,13px)/1.15 'Segoe UI',sans-serif}

@@ -15,11 +15,15 @@
   #battle #arena {
     grid-area:1 / 1!important; position:relative!important; width:100%!important; height:100%!important;
     min-height:0!important; padding:0!important; margin:0!important; border:0!important; border-radius:0!important;
-    background:#8acb9d url('tournament-schoolyard-1595.webp') center 56% / cover no-repeat!important;
+    background:#8acb9d var(--av-venue, url('tournament-schoolyard-1595.webp')) center 56% / cover no-repeat!important;
     box-shadow:none!important; isolation:isolate!important; overflow:visible!important;
     --ground:5%; --performer-top:calc(clamp(33px,5.6vh,53px) + clamp(38px,5.7vh,58px) + clamp(8px,1.3vh,17px));
   }
   #battle #arena::after {content:none!important}
+  #arena[data-venue="athletics-oval"] {--av-venue:url('tournament-arenas/athletics-oval.webp')}
+  #arena[data-venue="reading-garden"] {--av-venue:url('tournament-arenas/reading-garden.webp')}
+  #arena[data-venue="covered-court"] {--av-venue:url('tournament-arenas/covered-court.webp')}
+  #arena[data-venue="fiesta-stage"] {--av-venue:url('tournament-arenas/fiesta-stage.webp')}
   #battle #arena .fighters {
     position:absolute!important; inset:0!important; width:100%!important; height:100%!important;
     padding:0!important; margin:0!important; display:block!important; pointer-events:none;
