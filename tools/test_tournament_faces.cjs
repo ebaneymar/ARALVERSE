@@ -94,7 +94,10 @@ async function verifyTournament(page) {
   for(const id of ['test-1','test-2']){await card(id).focus();await card(id).press('Enter');}
   await f.locator('#tShuffleBracket').uncheck();await f.locator('#tStartTournament').click();
   await f.locator('#tournamentBracket.active').waitFor();await f.locator('#tNextMatch').click();
-  await f.locator('#battle.active').waitFor();
+  await f.locator('#battle.active[data-entrance=final]').waitFor();
+  assert.match(await f.locator('.av-duel-round').textContent(),/Grand Finals/);
+  await f.locator('.av-entrance button').click();
+  await f.locator('#battle.active #answers .answer').first().waitFor();
   await f.locator('#bluePhoto[data-face-state=ready]').waitFor();await f.locator('#redPhoto[data-face-state=ready]').waitFor();
   await f.evaluate(()=>stopTimer());
   for(const [side,id,name] of [['blue','test-1','Manlalaro A'],['red','test-2','Manlalaro B']]){

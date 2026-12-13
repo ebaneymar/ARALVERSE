@@ -40,6 +40,8 @@ async function checkArena(f) {
   return state.font;
 }
 async function checkFullscreen(page,f) {
+  // Fullscreen transitions can take longer than a live question on software-rendered CI.
+  await f.evaluate(()=>stopTimer());
   const tools=page.locator('[data-projector-tools]');
   if(await tools.getAttribute('aria-expanded')!=='true')await tools.click();
   await f.locator('#fullBtn').click();
@@ -51,6 +53,7 @@ async function checkFullscreen(page,f) {
   for(const side of ['blue','red'])assert.ok((await f.locator('#'+side+'Photo').boundingBox()).height>90);
   await f.locator('[data-projector-tools]').click();await f.locator('#fullBtn').click();
   await f.waitForFunction(()=>!document.fullscreenElement&&!window.frameElement.ownerDocument.fullscreenElement);
+  await f.evaluate(()=>{if(!locked)startTimer();});
 }
 async function verifyVenuesAndSkills(f) {
   const result=await f.evaluate(async ids=>{
@@ -159,10 +162,17 @@ async function verifyFighters(page,smoke=false) {
   },pupils);
   const rosterSnapshot = () => f.evaluate(()=>roster.map(({id,name,image})=>({id,name,image})));
   const originalRoster = await rosterSnapshot();
+  await f.evaluate(ids=>{
+    const data=loadStudentRewards();
+    ids.forEach((id,i)=>{data[id]={wins:[4,19,30,50][i],medals:0,crowns:i};});
+    saveStudentRewards(data);
+  },pupils.map(p=>p.id));
   const card=i=>f.locator('.t-player-card[data-student-id="elemental-'+i+'"]');
   const open=i=>card(i).getByRole('button',{name:/Pumili ng fighter/}).click();
   const gallery=()=>f.locator('#avTournamentFighters');
   await open(0);
+  assert.equal(await gallery().locator('.av-levels [data-state=current]').textContent(),'✦Beginner · 0');
+  assert.equal(await gallery().locator('.av-levels div').count(),6);
   assert.deepEqual(await gallery().locator('[data-fighter]').evaluateAll(rows=>rows.map(b=>b.dataset.fighter)),names);
   assert.deepEqual(await gallery().locator('section').evaluateAll(groups=>groups.map(g=>g.querySelectorAll('button:enabled').length)),[5,5]);
   const sheets=await gallery().locator('img').evaluateAll(async images=>Promise.all(images.map(async im=>{
@@ -191,6 +201,15 @@ async function verifyFighters(page,smoke=false) {
   for(let i=0;i<4;i++){await card(i).focus();await card(i).press('Enter');}
   await f.locator('#tShuffleBracket').uncheck();await f.locator('#tSeconds').selectOption('15');
   await f.locator('#tStartTournament').click();await f.locator('#tournamentBracket.active').waitFor();await f.locator('#tNextMatch').click();
+  await f.locator('#battle.active[data-entrance=match]').waitFor();
+  assert.equal(await f.evaluate(()=>locked&&timerInt===null),true);
+  assert.match(await f.locator('.av-duel-name.blue').textContent(),/Juan.*Rank #.*0 championships/);
+  assert.match(await f.locator('.av-duel-name.red').textContent(),/Master.*Maya/);
+  if(process.env.ARALVERSE_FIGHTER_SHOTS){
+    await page.waitForTimeout(2020);
+    await page.screenshot({path:process.env.ARALVERSE_FIGHTER_SHOTS+'-entrance.png'});
+  }
+  if(smoke)await f.locator('.av-entrance button').click();
   await f.locator('#battle.active #answers .answer').first().waitFor();
   for(const [side,i] of [['blue',0],['red',1]]) {
     const actor=f.locator('#'+side+'Photo');
@@ -244,31 +263,49 @@ async function verifyFighters(page,smoke=false) {
     }).observe(arena,{attributes:true,attributeFilter:['data-skill']});
   },smoke);
   const moves=[], correct={blue:0,red:0}, spent={blue:false,red:false};
-  let held=false, actions=0;
-  while(moves.length<12){
+  let held=false, banked=null, actions=0;
+  while(moves.length<16){
     const before=await snapshot(f),target=before.side==='blue'?'red':'blue';
     const original=await f.locator('#answers button').evaluateAll(buttons=>buttons.map(b=>b.dataset.a));
     await answer(f,true);
     ++correct[before.side];++actions;
+    const earned=correct[before.side]===3, ultimate=earned||banked===before.side;
+    if(earned){
+      await f.locator('#arena[data-cinematic]').waitFor();
+      assert.equal(await f.evaluate(()=>locked&&timerInt===null),true);
+    }
     const ready=correct[before.side]>=2&&!spent[before.side];
     if(actions>1){
       const attack=f.locator('[data-mq-action="attack"]');
       await attack.waitFor();
       const signature=await f.locator('#'+before.side+'Photo').evaluate(img=>AVTournamentFighters.signatureFor(img.dataset.fighter).name);
-      assert.equal((await attack.textContent()).includes(signature),ready);
+      assert.equal((await attack.textContent()).includes(signature),ready||ultimate);
+      assert.equal((await attack.textContent()).includes('Ultimate'),ultimate);
       if(ready&&!held&&!smoke){
         held=true;await f.locator('[data-mq-action="heal"]').click();
         await f.waitForFunction(previous=>round===previous+1,before.round);
         assert.equal(await f.locator('#'+before.side+'Side .av-team-label1567').getAttribute('data-charge'),'Handa!');
         continue;
       }
+      if(earned&&spent[before.side]){
+        banked=before.side;
+        await f.locator('[data-mq-action="heal"]').click();
+        await f.waitForFunction(previous=>round===previous+1,before.round);
+        assert.equal(await f.locator('#'+banked+'Side .av-team-label1567').getAttribute('data-charge'),'Ultimate!');
+        if(process.env.ARALVERSE_FIGHTER_SHOTS)await page.screenshot({path:process.env.ARALVERSE_FIGHTER_SHOTS+'-transformed.png'});
+        continue;
+      }
+      if(banked===before.side)banked=null;
       await attack.click();
     }
     const count=moves.length+1;
     await f.waitForFunction(n=>window.testTournamentCasts.length===n,count);
     const event=await f.evaluate(()=>window.testTournamentCasts.at(-1));
     assert.deepEqual(event.buttons,original);assert.ok(event.locked&&event.correct&&event.damage>0);
-    if(ready){
+    if(ultimate){
+      assert.equal(event.skill,'ultimate-'+await f.locator('#'+before.side+'Photo').getAttribute('data-fighter'));
+      assert.equal(await f.locator('#'+before.side+'Photo').getAttribute('data-ultimate'),'true');
+    }else if(ready){
       assert.equal(event.skill,'signature-'+await f.locator('#'+before.side+'Photo').getAttribute('data-fighter'));
       assert.equal(await f.locator('#'+before.side+'Side .av-team-label1567').getAttribute('data-charge'),'Nagamit');
       spent[before.side]=true;
@@ -286,8 +323,13 @@ async function verifyFighters(page,smoke=false) {
     await f.locator('#arena[data-test-ended="'+count+'"]').waitFor({state:'attached'});
     const after=await snapshot(f);assert.equal(after[target],Math.max(0,before[target]-event.damage));assert.equal(after[before.side],before[before.side]);
     if(smoke)break;
+    // Give the two fighters room to finish the four ordinary skills after the special attacks.
+    if(moves.filter(s=>s.startsWith('ultimate-')).length===2 && ultimate){
+      await f.evaluate(()=>{active('blue').hp=100;active('red').hp=100;update();});
+    }
     if(after[target]===0) {
       await f.locator('#tournamentMatchResult.active').waitFor();
+      assert.match(await f.locator('#mqMatchWinnerCard .mq-match-result-status').textContent(),/Na-unlock! (Elite|Legendary)/);
       await f.locator('#mqMatchContinue').click();await f.locator('#tournamentBracket.active').waitFor();
       const id=await f.evaluate(()=>tRounds[1][0]?.id);
       assert.equal(id,pupils[before.side==='blue'?0:1].id);
@@ -300,7 +342,13 @@ async function verifyFighters(page,smoke=false) {
     assert.deepEqual([...new Set(normals.slice(0,4))].sort(),normalSkills);
     assert.ok(normals.every((v,i)=>!i||v!==normals[i-1]));
     assert.deepEqual(spent,{blue:true,red:true});
+    assert.equal(moves.filter(s=>s.startsWith('ultimate-')).length,2);
     await f.locator('#tNextMatch').click();await f.locator('#battle.active').waitFor();
+    await f.locator('.av-entrance button').click();
+    await f.waitForFunction(()=>!locked);
+    assert.equal(await f.locator('#bluePhoto').getAttribute('data-level'),'Mythical');
+    assert.equal(await f.locator('#redPhoto').getAttribute('data-level'),'Immortal');
+    assert.equal(await f.locator('#arena [data-ultimate]').count(),0);
     assert.equal(await f.locator('#bluePhoto').getAttribute('data-fighter'),'habagat');
     assert.equal(await f.locator('#redPhoto').getAttribute('data-fighter'),'sinag');
   }
@@ -326,7 +374,7 @@ if(require.main===module)(async()=>{
   try{
     const page=await browser.newPage({viewport:{width:1366,height:768}});page.setDefaultTimeout(14000);
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.addInitScript(()=>{if(window===top)window.mathAPangDesktop={isDesktop:true,saveNow:async()=>({ok:true}),activation:{status:async()=>({state:'trial',canPlay:true,activated:false,remainingDays:7})},updater:{info:async()=>({version:'1.5.104',configured:false,config:{autoCheck:false}}),onProgress:()=>()=>{}}};});
+    await page.addInitScript(()=>{if(window===top)window.mathAPangDesktop={isDesktop:true,saveNow:async()=>({ok:true}),activation:{status:async()=>({state:'trial',canPlay:true,activated:false,remainingDays:7})},updater:{info:async()=>({version:'1.6.0',configured:false,config:{autoCheck:false}}),onProgress:()=>()=>{}}};});
     await page.goto(pathToFileURL(path.resolve(process.argv[2],'game.html')).href);
     await page.waitForFunction(()=>window.AVActivation1581?.getStatus().canPlay);
     await page.locator('#avPortalStart').click();await page.locator('#mqChangeCurriculumBtn').click();
@@ -334,6 +382,6 @@ if(require.main===module)(async()=>{
     await page.locator('#mqCurriculumTopic').selectOption('m2_subtraction');await page.locator('#mqCurriculumContinue').click();
     await page.locator('#modeMenu .tournament-card').click();
     await verifyFighters(page);assert.deepEqual(errors,[]);
-    console.log('PASS: Tournament venues for 2–21 pupils, projector layout, ten unique signatures, per-player charge and banking, correct-only attacks, 12 HP per wrong answer, quiet timeouts, shield and knockout scoring.');
+    console.log('PASS: Entrances, milestone evolution, individual streak transformations and Tournament venues for 2–21 pupils, projector layout, ten unique signatures, per-player charge and banking, correct-only attacks, 12 HP per wrong answer, quiet timeouts, shield and knockout scoring.');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

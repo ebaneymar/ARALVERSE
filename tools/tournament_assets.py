@@ -47,6 +47,8 @@ def package_tournament(files, root):
     art['skirt'] = 'data:image/webp;base64,' + b64((root / 'src/assets/tournament-skirt-1595.webp').read_bytes())
     yard = 'tournament-schoolyard-1595.webp'
     files[prefix + yard] = (root / 'src/assets' / yard).read_bytes()
+    art['gear'] = ['data:image/webp;base64,' + b64((root / f'src/assets/tournament-evolution/gear-{index}.webp').read_bytes())
+                   for index in range(6)]
     files[prefix + 'tournament-art-1594.js'] = assignment('AVTournamentArt1594', art)
     for image in sorted((root / 'src/assets/tournament-skins').glob('*.webp')):
         files[prefix + 'tournament-skins/' + image.name] = image.read_bytes()
@@ -55,7 +57,7 @@ def package_tournament(files, root):
         files[prefix + 'tournament-fighters/' + image.name] = image.read_bytes()
     for image in sorted((root / 'src/assets/tournament-arenas').glob('*.webp')):
         files[prefix + 'tournament-arenas/' + image.name] = image.read_bytes()
-    for source in ('tournament-fighters.js', 'tournament-fighters.css', 'tournament-rig.js', 'tournament-signatures.js', 'tournament-motion.js', 'tournament-combat.js'):
+    for source in ('tournament-fighters.js', 'tournament-fighters.css', 'tournament-evolution.js', 'tournament-evolution.css', 'tournament-rig.js', 'tournament-signatures.js', 'tournament-motion.js', 'tournament-combat.js'):
         files[prefix + source] = (root / 'src' / source).read_bytes()
     for source in ('tournament-portraits.js', 'tournament-players.js', 'tournament-players.css'):
         stem, extension = source.rsplit('.', 1)
@@ -68,6 +70,8 @@ def tournament_template(template, once):
               '<script src="assets/tournament-portraits-1594.js"></script>'
               '<link rel="stylesheet" href="assets/tournament-fighters.css">'
               '<script src="assets/tournament-fighters.js"></script>'
+              '<link rel="stylesheet" href="assets/tournament-evolution.css">'
+              '<script src="assets/tournament-evolution.js" defer></script>'
               '<script src="assets/tournament-rig.js" defer></script>'
               '<script src="assets/tournament-signatures.js" defer></script>'
               '<script src="assets/tournament-motion.js" defer></script>'
@@ -82,6 +86,15 @@ def tournament_template(template, once):
     right = template.index(end, left) + len(end)
     assert template[left:right].count('\n') == 3
     template = once(template, template[left:right], '  AVTournamentPlayers1594.paint("blue", b);\n  AVTournamentPlayers1594.paint("red", r);\n  window.AVTournamentCombat?.refreshHud();')
+    # Reuse the original finals movie as the championship entrance backdrop.
+    left = template.index('<style id="mq-finals-intro-v200-style">')
+    right = template.index('<style id="mq-finals-series-style">', left)
+    video = template.index('const VIDEO_SRC=', left) + len('const VIDEO_SRC=')
+    end = template.index('";', video) + 1
+    template = template[:left] + '<script>window.avFinalsMovie=' + template[video:end] + ';</script>' + template[right:]
+    left = template.index('    if(s && s.active && !tChampion && s.gameNumber===1 && !s.introPlayed){')
+    right = template.index('    if(s && s.active && !tChampion && s.gameNumber > 1){', left)
+    template = template[:left] + template[right:]
     # These are the four real match entry points, including finals games with swapped sides.
     for anchor, start in [
             ('  // Re-read each participant from the CURRENT saved roster by ID.', "AVTournamentCombat.beginMatch('main');"),
@@ -91,11 +104,25 @@ def tournament_template(template, once):
         index = template.index(anchor)
         match = template.index('show(', index)
         assert 'battle' in template[match:match+16]
+        begin = template.index('begin();', match)
+        assert begin - match < 350
+        template = template[:begin] + 'AVTournamentEvolution.enter();' + template[begin + len('begin();'):]
         template = template[:match] + start + '\n    ' + template[match:]
     template = once(template, '    mqRecordAnswerStat(player,true,elapsed);',
                     '    mqRecordAnswerStat(player,true,elapsed);\n    AVTournamentCombat.recordCorrect(turn);')
     template = once(template, '        detail:`${dmg} DAMAGE`',
-                    '        detail:[AVTournamentCombat.ready(side)?.name, dmg+" DAMAGE"].filter(Boolean).join(" · ")')
+                    '        detail:[AVTournamentEvolution.attackName(side) || AVTournamentCombat.ready(side)?.name, dmg+" DAMAGE"].filter(Boolean).join(" · ")')
+    template = once(template, '    if(mqFeverStreak[turn]===3)mqShowFever(turn);', '')
+    attack = '    attack(turn,dmg,crit,elemental);'
+    index = template.index(attack, template.index('answer=function(btn,a){'))
+    template = template[:index] + '''    if(mqFeverStreak[turn]===3){
+      const side=turn;
+      AVTournamentEvolution.transform(side,()=>attack(side,dmg,crit,elemental));
+    }else attack(turn,dmg,crit,elemental);''' + template[index + len(attack):]
+    template = once(template, '    completeTournamentMatch(winner,winningSide);',
+                    '    completeTournamentMatch(winner,winningSide);\n    AVTournamentEvolution.victory(winningSide.toLowerCase());')
+    template = once(template, '  show("tournamentMatchResult");',
+                    '  AVTournamentEvolution.result(window.mqLastTournamentPointsResult);\n  show("tournamentMatchResult");')
     # Local desktop files can allow fullscreen only on the host document. The host already
     # provides projector controls when its game frame fills the screen.
     template = once(template, '''      if(!document.fullscreenElement){

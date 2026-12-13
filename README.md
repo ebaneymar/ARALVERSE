@@ -34,6 +34,12 @@ The first correct answer earns an attack. Subsequent correct answers offer Attac
 
 Each elemental fighter earns a signature after that pupil’s second correct answer in a match. The next Attack uses it automatically. Heal and Defend keep it ready. The team label shows progress and the Attack button names the ready skill. Each player can use one signature during a match, including an entire best-of-three Final. Damage follows the same rules as every other Attack.
 
+**Championship Entrance** introduces both players, their ranks and their championship counts. The Grand Finals add a video backdrop. Switch on sound for an entrance cue and spoken names on devices with a local English voice. Use **Laktawan**, Enter or Escape to skip. The question clock starts after the entrance.
+
+**Ultimate Transformation** activates on an elemental fighter’s third consecutive correct answer. The next Attack uses a powered-up animation of that fighter’s signature move, with the usual Fever scoring and damage cap. Heal and Defend keep the Ultimate ready. A banked regular signature remains available after the Ultimate. The transformation lasts until the pupil answers incorrectly, times out or ends the game. Uniforms and Tournament skins keep the original Fever effect.
+
+**Character Evolution** follows the pupil’s saved Fight Victories across battle modes, including past victories. A pupil starts at Beginner, earns Elite and Master capes at 5 and 10 wins, and earns Legendary, Mythical and Immortal wings at 20, 30 and 50 wins. These upgrades change the appearance and victory pose of any selected elemental fighter. They give no extra damage or HP.
+
 The arena changes with the bracket round. Larger brackets move from the schoolyard through the athletics oval or reading garden. Semifinalists play on the covered court, the third-place match takes place on the oval and the Grand Finals use the school fiesta stage. All match artwork is included for offline play.
 
 ## Moving tournament panels in Layout

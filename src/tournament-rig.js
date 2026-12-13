@@ -36,7 +36,7 @@
       hair:5, cloth:10, eyes:[[214,70,11,10,5,'#e5954f'],[239.5,73,5.7,10,9,'#dc9756']]}
   };
 
-  const size = 384, grid = 56, lanes = 8, span = 96;
+  const size = 384, grid = 56, lanes = 9, span = 96;
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns,'svg');
   svg.setAttribute('width','0'); svg.setAttribute('height','0'); svg.setAttribute('aria-hidden','true');
@@ -74,6 +74,7 @@
       data[n+7]=bell(x,y,hx+8,263,99,47);                       // bend above the planted boots
       const ankle=smooth((344-y)/27);
       for(let lane=0;lane<lanes;lane++) data[n+lane]*=ankle;
+      data[n+8]=smooth((y-227)/105)*Math.tanh((x-192)/34);
     }
     weights.set(key,data);return data;
   }
@@ -81,8 +82,10 @@
     const actor=document.getElementById(side+'Photo'), id='av-tournament-rig-'+side;
     const filter=primitive(defs,'filter',{id,x:'0%',y:'0%',width:'100%',height:'100%',
       primitiveUnits:'userSpaceOnUse','color-interpolation-filters':'sRGB'});
+    const cloak=primitive(filter,'feImage',{preserveAspectRatio:'none',result:'costume'});
     const lids=primitive(filter,'feImage',{preserveAspectRatio:'none',result:'eyelids'});
     const painted=primitive(filter,'feMerge',{result:'drawing'});
+    primitive(painted,'feMergeNode',{in:'costume'});
     primitive(painted,'feMergeNode',{in:'SourceGraphic'});primitive(painted,'feMergeNode',{in:'eyelids'});
     const map=primitive(filter,'feImage',{preserveAspectRatio:'none',result:'offsets'});
     const warp=primitive(filter,'feDisplacementMap',{in:'drawing',in2:'offsets',xChannelSelector:'R',yChannelSelector:'G'});
@@ -91,7 +94,7 @@
     const pixels=ctx.createImageData(grid,grid);
     for(let k=3;k<pixels.data.length;k+=4) pixels.data[k]=255;
     actor.style.setProperty('--av-rig-filter','url("'+document.URL.split('#')[0]+'#'+id+'")');
-    return {actor,side,map,warp,lids,small,ctx,pixels,clock:0,seed:0,phase:0,geometry:true,action:null};
+    return {actor,side,map,warp,lids,cloak,small,ctx,pixels,clock:0,seed:0,phase:0,geometry:true,action:null};
   }
   const sides={blue:makeSide('blue'),red:makeSide('red')};
   // SVG operates in the photo's local coordinates. The sprite is contained, centered and
@@ -102,7 +105,30 @@
     for(const el of [s.map,s.warp,s.lids]){
       el.setAttribute('x',(w-d)/2);el.setAttribute('y',h-d);el.setAttribute('width',d);el.setAttribute('height',d);
     }
-    s.warp.setAttribute('scale',span*d/size);s.geometry=false;return true;
+    s.bounds={left:(w-d)/2,top:h-d,unit:d/size};
+    s.warp.setAttribute('scale',enabled()?span*d/size:0);s.geometry=false;return true;
+  }
+  function costume(s,rig,pose){
+    const {actor,cloak,bounds}=s;
+    const ultimate=!!actor.dataset.ultimate;
+    const level=ultimate?6:Number(actor.dataset.gear)||0;
+    if(s.level!==level){
+      s.level=level;
+      if(level)cloak.setAttribute('href',AVTournamentArt1594.gear[level-1]);
+      else cloak.removeAttribute('href');
+    }
+    if(!level)return;
+    const [hx,hy]=rig[pose], cape=level<3;
+    const spread=enabled()?Math.sin(s.clock*3.3+s.phase):0;
+    const glow=ultimate?13+spread*4:5+level*.75+spread*2;
+    actor.style.setProperty('--av-glow',glow.toFixed(1)+'px');
+    const center=pose==='guard'?hx+28:hx-15;
+    const width=cape?Math.min(232,center+54):Math.min(378,2*Math.min(center+14,400-center));
+    const height=(cape?width*1.06:width*(level===3?.97:.83))+spread*9;
+    const x=cape?Math.max(0,center-width*.82):Math.min(384-width,Math.max(0,center-width/2));
+    const y=cape?hy+62-height*.24:Math.max(0,hy+98-height*.5);
+    cloak.setAttribute('x',bounds.left+x*bounds.unit);cloak.setAttribute('y',bounds.top+y*bounds.unit);
+    cloak.setAttribute('width',width*bounds.unit);cloak.setAttribute('height',height*bounds.unit);
   }
 
   function beat(t,a,b,c,d) {return smooth((t-a)/(b-a))*(1-smooth((t-c)/(d-c)));}
@@ -140,14 +166,14 @@
   const rest={drive:0,bend:0,reach:0,trail:0};
   function channels(s,rig) {
     const t=s.clock, p=s.phase, breath=Math.sin(t*1.94+p), weight=Math.sin(t*1.17+p*.78);
-    const gust=.7*Math.sin(t*3.08+p)+.30*Math.sin(t*4.61+p*1.67);
+    const gust=(s.actor.dataset.ultimate?1.7:1)*(.7*Math.sin(t*3.08+p)+.30*Math.sin(t*4.61+p*1.67));
     const follow=.74*Math.sin(t*3.08+p-.91)+.26*Math.sin(t*2.21+p*1.23);
     const a=s.action||rest;
     return [
       2.8*weight+a.drive, -3.2*breath+a.bend,                      // torso
       2.1*breath, 1.8*breath+.9*weight+a.drive*.36,                // shoulders, nod
       rig.hair*gust+a.trail*.82, -rig.hair*.42*follow-a.trail*.34, // hair ends
-      rig.hair*.51*follow+a.trail*.31, -rig.hair*.32*gust,         // front locks
+      rig.hair*.51*follow+a.trail*.31, -rig.hair*.32*gust-(s.actor.dataset.ultimate?6:0),
       rig.cloth*follow+a.trail, -rig.cloth*.52*gust+a.trail*.26,   // hem
       2.6*Math.sin(t*2.08+p+.4)+a.reach, -3.2*breath-a.reach*.34,
       -a.drive*.27, 1.1*breath+a.bend*.73                         // knees
@@ -157,12 +183,23 @@
   // Paint upper and lower lids over the original eyes, then pass the entire face
   // through the same head movement. The palette and eyelid shapes follow each portrait.
   const lidImages=new Map();
-  function lidsFor(id,step) {
-    const key=step ? id+'/'+step : 'open';
+  function lidsFor(id,step,ultimate,pose) {
+    const key=ultimate ? id+'/'+pose+'/'+step : step ? id+'/'+step : 'open';
     if(lidImages.has(key))return lidImages.get(key);
     const rest=(10-step)/10, upper=.02-1.65*rest, lower=.02+1.48*rest;
     function edge(y){return 'M-1.12 '+y+' Q.05 '+(y+.48)+' 1.12 '+(y-.13);}
     let ink='';
+    if(ultimate){
+      const [hx,hy]=rigs[id][pose], color=AVTournamentFighters.color(id);
+      ink='<g transform="translate('+hx+' '+hy+')"><path d="M-39 -23 L-50 -47 -25 -36 -17 -52 -5 -33 13 -40 6 -21 -16 -13Z" fill="#ffc03d" stroke="#8e481b" stroke-width="2"/>'+
+        '<path d="M-31 -29 L-19 -43 -9 -27 -20 -17Z" fill="'+color+'" stroke="#fff8cd" stroke-width="3"/></g>';
+      if(pose==='idle'&&step<4){
+        for(const [x,y,rx,ry] of rigs[id].eyes){
+          ink+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx*.86+'" ry="'+ry*.77+'" fill="'+color+'" opacity=".82"/>'+
+            '<circle cx="'+x+'" cy="'+y+'" r="'+rx*.43+'" fill="#fffde8"/>';
+        }
+      }
+    }
     if(step)rigs[id].eyes.forEach(([x,y,rx,ry,angle,skin],i)=>{
       ink+='<defs><clipPath id="e'+i+'"><ellipse rx="1" ry="1"/></clipPath></defs>'+
         '<g transform="translate('+x+' '+y+') rotate('+angle+') scale('+rx+' '+ry+')" clip-path="url(#e'+i+')">'+
@@ -183,18 +220,21 @@
     }
     if(s.geometry && !fit(s))return;
     const pose=s.actor.dataset.pose||'idle', w=poseWeights(id,pose), a=channels(s,rig), px=s.pixels.data;
+    costume(s,rig,pose);
+    const step=Number(s.actor.dataset.walk)||0;
     for(let n=0,k=0;n<w.length;n+=lanes,k+=4){
       const dx=w[n]*a[0]+w[n+1]*a[2]+w[n+2]*a[3]+w[n+3]*a[4]+w[n+4]*a[6]+w[n+5]*a[8]+w[n+6]*a[10]+w[n+7]*a[12];
       const dy=w[n]*a[1]+w[n+3]*a[5]+w[n+4]*a[7]+w[n+5]*a[9]+w[n+6]*a[11]+w[n+7]*a[13];
-      px[k]=127.5-dx*255/span;px[k+1]=127.5-dy*255/span;
+      const stride=w[n+8]*step;
+      px[k]=127.5-(dx+stride*23)*255/span;px[k+1]=127.5-(dy-Math.max(0,stride)*17)*255/span;
     }
     s.ctx.putImageData(s.pixels,0,0);
     const cycle=3.7+(s.seed%137)/100, at=(s.clock+(s.seed%223)/100)%cycle;
     const closed=pose==='idle' && at<.22 ? beat(at,0,.078,.103,.22) : 0;
-    const lid=lidsFor(id,Math.round(closed*10));
+    const lid=lidsFor(id,enabled()?Math.round(closed*10):0,!!s.actor.dataset.ultimate,pose);
     if(lid!==s.lid){s.lid=lid;s.lids.setAttribute('href',lid);}
     s.map.setAttribute('href',s.small.toDataURL());
-    if(s.actor.dataset.avArticulated!==id) s.actor.dataset.avArticulated=id;
+    if(enabled() && s.actor.dataset.avArticulated!==id) s.actor.dataset.avArticulated=id;
   }
 
   let request=null, previous=null;
@@ -210,19 +250,27 @@
     }
     request=requestAnimationFrame(tick);
   }
+  let wasEnabled=enabled();
   function wake() {
+    if(wasEnabled!==enabled()){
+      wasEnabled=enabled();
+      for(const s of Object.values(sides))s.geometry=true;
+    }
     if(!enabled() || !battle.classList.contains('active')){
       for(const s of Object.values(sides))delete s.actor.dataset.avArticulated;
     }
     for(const s of Object.values(sides)){
       if(s.actor.dataset.avArticulated!==s.actor.dataset.fighter)delete s.actor.dataset.avArticulated;
+      if(!enabled() && battle.classList.contains('active') && s.actor.dataset.fighter && (Number(s.actor.dataset.gear)||s.actor.dataset.ultimate)){
+        s.geometry=true;render(s);
+      }
     }
     if(awake()){if(request===null)request=requestAnimationFrame(tick);}
     else{if(request!==null)cancelAnimationFrame(request);request=null;previous=null;}
   }
   const observe=new MutationObserver(wake);
   for(const s of Object.values(sides)){
-    observe.observe(s.actor,{attributes:true,attributeFilter:['data-fighter','data-player-id']});
+    observe.observe(s.actor,{attributes:true,attributeFilter:['data-fighter','data-player-id','data-gear','data-ultimate','data-pose']});
     new ResizeObserver(()=>{
       s.geometry=true;
       if(s.actor.dataset.avArticulated) fit(s);

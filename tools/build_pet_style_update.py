@@ -1,4 +1,4 @@
-"""Build v1.5.104 from the exact published v1.5.82 package."""
+"""Build v1.6.0 from the exact published v1.5.82 package."""
 import argparse
 from datetime import date
 import hashlib
@@ -10,7 +10,7 @@ import zipfile
 from tournament_assets import package_tournament, tournament_template
 from classroom_questions import add_editor_hints, add_import_hints
 
-VERSION = '1.5.104'
+VERSION = '1.6.0'
 BASE_SHA256 = 'ede5d588f50f6c336b6ed0d2dfe644700e75761ddf29c4c1ec5307c891378c2c'
 
 
@@ -150,6 +150,9 @@ def build(base, root, output):
     manifest = {'app':'ARALVERSE','version':VERSION,'published':str(date.today()),'packageType':'app',
       'downloadUrl':f'https://raw.githubusercontent.com/ebaneymar/ARALVERSE/main/{package.name}?sha256={digest}',
       'sha256':digest,'size':len(raw),'notes':[
+        'Tournament fighters transform after three consecutive correct answers by the same pupil. The next Attack launches an elemental Ultimate. Heal or Defend keeps it ready until a miss or the end of the game.',
+        'Each match opens with a skippable entrance featuring both players, rank, championship history and an animated VS reveal. Grand Finals use the championship movie. The question timer starts after the entrance.',
+        'Character Evolution follows saved Fight Victories across modes. Earn Elite at 5, Master at 10, Legendary at 20, Mythical at 30 and Immortal at 50. New outfits, auras and celebrations are cosmetic.',
         'Tournament venues change with the bracket round. Fight in the schoolyard, athletics oval or reading garden in larger brackets, then the covered court and a fiesta stage for the Grand Finals.',
         'Every wrong submitted Tournament answer costs its player 12 HP. The correct choice is shown. A timeout costs no HP, and only a correct answer can trigger an attack.',
         'Each of the ten elemental fighters has a unique animated signature. The second correct answer readies it for the next Attack, once per pupil per match. Heal or Defend banks it. Signature and normal attacks use the same damage rules.',

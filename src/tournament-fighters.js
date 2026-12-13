@@ -107,7 +107,7 @@
       if (!dialog) mount();
       target = person;
       const selected = current();
-      dialog.querySelector('.av-fighter-person').textContent = mqBattleLabel(person);
+      window.AVTournamentEvolution.gallery(dialog,person);
       dialog.querySelector('[role=status]').textContent = '';
       for (const card of dialog.querySelectorAll('[data-fighter]')) card.setAttribute('aria-pressed',String(card.dataset.fighter === selected?.id));
       dialog.showModal();

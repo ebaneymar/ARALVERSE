@@ -2,6 +2,7 @@
   'use strict';
   const get = id => document.getElementById(id);
   const arena = get('arena'), battle = get('battle'), motion = window.AVTournamentMotion;
+  const evolution = window.AVTournamentEvolution;
   const cue = document.createElement('div'), caster = document.createElement('small'), title = document.createElement('strong');
   cue.className = 'av-tourney-cue'; cue.hidden = true; cue.setAttribute('role','status');
   cue.append(caster,title); arena.append(cue);
@@ -27,6 +28,7 @@
   }
   function beginMatch(kind,replay=false) {
     reset();
+    evolution.resetMatch();
     const series = window.mqGrandFinalSeries;
     const inFinal = kind!=='bronze' && series?.active && [active('blue').id,active('red').id].every(
       id=>String(id)===String(series.left.id) || String(id)===String(series.right.id));
@@ -50,8 +52,8 @@
         delete label.dataset.charge; delete label.dataset.ready; label.removeAttribute('title'); continue;
       }
       const count = charge.get(String(active(side).id)) || 0;
-      label.dataset.charge = count===3 ? 'Nagamit' : count===2 ? 'Handa!' : 'Skill '+count+'/2';
-      label.dataset.ready = String(count===2);
+      label.dataset.charge = evolution.attackName(side) ? 'Ultimate!' : count===3 ? 'Nagamit' : count===2 ? 'Handa!' : 'Skill '+count+'/2';
+      label.dataset.ready = String(count===2 || !!evolution.attackName(side));
       label.title = skill.name+' · '+label.dataset.charge;
     }
   }
@@ -69,6 +71,7 @@
     lastSkill = bag.shift(); return lastSkill;
   }
   function reset() {
+    evolution.cancel();
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null; action = null; motion.clear(); cue.hidden = true; delete arena.dataset.skill;
   }
@@ -85,13 +88,15 @@
   function strike(side,damage,critical,element) {
     const state = start(side);
     if (!state) return;
-    const skill = ready(side) || nextSkill(), actor = get(side+'Photo');
-    if (skill.fighter) {charge.set(String(state.attacker.id),3);refreshHud();}
+    const earned = ready(side), ultimate = evolution.consume(side);
+    const skill = ultimate ? signature(side) : earned || nextSkill(), actor = get(side+'Photo');
+    if (earned && !ultimate) charge.set(String(state.attacker.id),3);
+    refreshHud();
     const reduced = motion.reduced(), color = window.AVTournamentFighters.color(actor.dataset.fighter) || (side==='blue'?'#6edcff':'#ff9470');
-    Object.assign(state,{skill,damage,critical,color,reduced,start:motion.measure(),duration:reduced?720:skill.duration,hit:false,cast:false});
-    caster.textContent = (actor.dataset.fighterName || mqBattleLabel(state.attacker))+(skill.fighter?' · Signature':'');
+    Object.assign(state,{skill,damage,critical,color,reduced,ultimate,start:motion.measure(),duration:reduced?720:ultimate?2960:skill.duration,hit:false,cast:false});
+    caster.textContent = (actor.dataset.fighterName || mqBattleLabel(state.attacker))+(ultimate?' · ULTIMATE':skill.fighter?' · Signature':'');
     title.textContent = skill.name;
-    cue.style.setProperty('--element',color); cue.hidden = false; arena.dataset.skill = skill.id;
+    cue.style.setProperty('--element',color); cue.hidden = false; arena.dataset.skill = ultimate?'ultimate-'+skill.fighter:skill.id;
     get('battleMsg').textContent = 'Tama! '+skill.name+(skill.id==='pulse' && element ? ' · '+element.name : '')+' · '+damage+' damage';
     queue();
   }
@@ -99,6 +104,8 @@
     const state = start(turn);
     if (!state) return;
     mqFeverStreak[turn] = 0;
+    evolution.equip(turn);
+    refreshHud();
     state.shield = mqShieldActive[turn];
     mqShieldActive[turn] = false;
     if (!expired) {

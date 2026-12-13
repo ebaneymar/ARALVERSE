@@ -127,13 +127,42 @@
       star(x,y,h*(i===0?.105:.070),col,t*6+i);
     }
   }
-  function draw(ex,t) {
-    const w=field.clientWidth,h=field.clientHeight;
-    if(!w||!h)return;
+  function prepare(w,h) {
     const dpr=Math.min(devicePixelRatio||1,2);
     if(canvas.width!==Math.round(w*dpr))canvas.width=Math.round(w*dpr);
     if(canvas.height!==Math.round(h*dpr))canvas.height=Math.round(h*dpr);
     ctx?.setTransform(dpr,0,0,dpr,0,0);ctx?.clearRect(0,0,w,h);
+  }
+  function burst(side,t,color,level=null) {
+    if(!ctx||reduced())return;
+    const w=field.clientWidth,h=field.clientHeight;
+    if(!w||!h)return;
+    prepare(w,h);
+    const actor=measure()[side],d=actor.tall*h,x=actor.x*w,y=actor.feet*h-d*.50;
+    const transform=level===null, power=transform?1:level/5;
+    ctx.save();
+    ctx.globalAlpha=gate(t,0,.13,.73,1);
+    ctx.globalCompositeOperation='lighter';
+    const glow=ctx.createRadialGradient(x,y,0,x,y,d*.62);
+    glow.addColorStop(0,color+'32');glow.addColorStop(1,color+'00');
+    oval(x,y,d*.63,d*.63,glow);
+    for(let i=0;i<3;i++){
+      const u=(t*1.6+i/3)%1;
+      oval(x,y+d*(.45-.91*u),d*(.23+.18*Math.sin(u*Math.PI)),d*.063,i===1?'#ffe294':color,1.7,.10*Math.sin(t*7+i));
+    }
+    const rays=10+Math.floor(16*power);
+    for(let i=0;i<rays;i++){
+      const angle=tau*i/rays+t*.65, r=d*(.29+.28*((t*1.4+i*.31)%1));
+      const px=x+r*Math.cos(angle),py=y+r*Math.sin(angle);
+      if(transform&&i%2===0)stroke([[px,py],[px+Math.cos(angle)*d*.18,py+Math.sin(angle)*d*.18]],color,2.4);
+      else star(px,py,d*(.012+.019*power),i%2?'#ffe383':color,t*6);
+    }
+    ctx.restore();
+  }
+  function draw(ex,t) {
+    const w=field.clientWidth,h=field.clientHeight;
+    if(!w||!h)return;
+    prepare(w,h);
     const kind=ex.skill.motion || ex.skill.id, fighter=ex.skill.fighter, hit=ex.skill.hitAt, side=ex.side, mirror=side==='red',col=ex.color;
     let ax=.25, lift=0,lean=0;
     const wind=gate(t,.01,.14,.20,.32);
@@ -150,6 +179,11 @@
     if(fighter==='perlas')lean-=13*arc(t,.25,.57);
     if(fighter==='alab')lean+=13*Math.sin(t*19)*gate(t,.20,.32,.65,.85);
     if(fighter==='luntian')lean+=8*gate(t,.36,.50,.65,.85);
+    if(ex.ultimate){
+      ax-=.05*gate(t,.03,.17,.20,.34);
+      lift+=.105*arc(t,.05,.70);
+      lean-=12*arc(t,.04,.29);
+    }
     let recoil=gate(t,hit,hit+.055,hit+.09,.97);
     if(ex.reduced){ax=.25;lift=0;lean=0;recoil=0;}
     const defend=gate(t,.34,.48,.81,.94), pose=t<.15||t>.92?'idle':'cast';
@@ -170,6 +204,22 @@
     ctx.lineCap='round';ctx.lineJoin='round';
     const target=targetX+pushed-size*.055;
     if(!ex.reduced){
+      if(ex.ultimate){
+        const charge=gate(t,.01,.15,.52,.71), progress=ramp(t,.23,hit);
+        ctx.save();
+        ctx.globalAlpha=charge;
+        const orbX=sourceX+travel,orbY=sy-up;
+        for(let i=0;i<3;i++){
+          oval(orbX,orbY,size*(.24+.09*i),size*.14,i===1?'#ffed9b':col,2.3,t*5+i*1.05);
+        }
+        const end=sourceX+(target-sourceX)*progress;
+        for(let i=0;i<14;i++){
+          const f=i/14,angle=f*tau*1.5+t*15;
+          star(sourceX+(end-sourceX)*f,sy+(dy-sy)*f+Math.sin(angle)*size*.15,size*.022,col,angle);
+        }
+        ctx.restore();
+        impact(t,hit+.028,target,dy,size*1.56,'#ffe494');
+      }
       if(fighter) window.AVTournamentSignatures.draw(ctx,fighter,t,hit,sourceX+size*.16,sy,target,dy,base,size,col);
       else if(kind==='pulse') projectile(t,hit,sourceX+size*.16,sy,target,dy,size,col);
       else if(kind==='dash') lightning(t,hit,sourceX,sy,target,dy,size,col);
@@ -196,5 +246,5 @@
   function castSound(skill) {
     for (const [pitch,seconds,delay,wave] of notes[skill]) tone(pitch,seconds,delay,wave,.065);
   }
-  window.AVTournamentMotion={draw,clear,reduced,castSound,measure};
+  window.AVTournamentMotion={draw,clear,reduced,castSound,measure,burst};
 })();
