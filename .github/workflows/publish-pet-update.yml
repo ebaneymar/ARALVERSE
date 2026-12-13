@@ -32,6 +32,7 @@ on:
       - tools/stage_pet_windows.py
       - tools/test_pet_feeding.cjs
       - tools/test_pet_windows.cjs
+      - tools/windows/test-release.cjs
       - .github/workflows/publish-pet-update.yml
   workflow_dispatch:
 
@@ -44,7 +45,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -65,6 +66,34 @@ jobs:
           python3 tools/stage_pet_windows.py .build/pet-release .build/pet-preview
           node tools/test_activation_engine.cjs
           node tools/test_activation_desktop.cjs .build/pet-preview/app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pet-update-1.6.0
+          compression-level: 0
+          path: |
+            .build/pet-release/ARALVERSE_Update_1.6.0.zip
+            .build/pet-release/update-manifest.json
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /tools/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: pet-update-1.6.0
+          path: .build/pet-release
+      - name: Stage the same package tested on Windows
+        run: python3 tools/stage_pet_windows.py .build/pet-release .build/pet-preview
       - name: Prepare browser verification
         run: |
           npm ci --prefix tools/windows --ignore-scripts --no-audit --no-fund
@@ -109,20 +138,13 @@ jobs:
           node tools/test_activation_ui.cjs .build/pet-preview/app
           ARALVERSE_LICENSE_FIXTURE=trial node tools/test_layout_update.cjs .build/pet-preview/app
       - uses: actions/upload-artifact@v4
-        with:
-          name: pet-update-1.6.0
-          compression-level: 0
-          path: |
-            .build/pet-release/ARALVERSE_Update_1.6.0.zip
-            .build/pet-release/update-manifest.json
-      - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: pet-ui-review
           path: .build/pet-qa*.png
           if-no-files-found: ignore
   windows:
-    needs: verify
+    needs: build
     runs-on: windows-latest
     timeout-minutes: 25
     env:
@@ -148,9 +170,9 @@ jobs:
           node tools/windows/build.cjs .build/pet-windows
           python tools/finish_windows_release.py .build/pet-windows
       - name: Verify actual installed and portable EXEs
-        run: |
-          node tools/windows/test-release.cjs .build/pet-windows
-          node tools/test_pet_windows.cjs .build/pet-windows
+        run: node tools/windows/test-release.cjs .build/pet-windows
+      - name: Check Tournament and other game modes in Windows
+        run: node tools/test_pet_windows.cjs .build/pet-windows
       - uses: actions/upload-artifact@v4
         with:
           name: pet-windows-1.6.0
@@ -161,7 +183,7 @@ jobs:
             .build/pet-windows/dist/SHA256SUMS.txt
             .build/pet-windows/dist/WINDOWS_README.txt
   publish:
-    needs: windows
+    needs: [verify, windows]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

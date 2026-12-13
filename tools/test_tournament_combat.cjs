@@ -203,13 +203,18 @@ async function verifyFighters(page,smoke=false) {
   await f.locator('#tStartTournament').click();await f.locator('#tournamentBracket.active').waitFor();await f.locator('#tNextMatch').click();
   await f.locator('#battle.active[data-entrance=match]').waitFor();
   assert.equal(await f.evaluate(()=>locked&&timerInt===null),true);
+  // Check the real hit target before the short entrance auto-advances, including on Windows.
+  assert.equal(await f.locator('.av-entrance button').evaluate(button=>{
+    const box=button.getBoundingClientRect();
+    return document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)===button;
+  }),true,'Laktawan is above both HP bars');
   assert.match(await f.locator('.av-duel-name.blue').textContent(),/Juan.*Rank #.*0 championships/);
   assert.match(await f.locator('.av-duel-name.red').textContent(),/Master.*Maya/);
   if(process.env.ARALVERSE_FIGHTER_SHOTS){
     await page.waitForTimeout(2020);
     await page.screenshot({path:process.env.ARALVERSE_FIGHTER_SHOTS+'-entrance.png'});
   }
-  if(smoke)await f.locator('.av-entrance button').click();
+
   await f.locator('#battle.active #answers .answer').first().waitFor();
   for(const [side,i] of [['blue',0],['red',1]]) {
     const actor=f.locator('#'+side+'Photo');

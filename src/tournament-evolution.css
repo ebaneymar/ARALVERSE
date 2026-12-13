@@ -19,6 +19,10 @@
   #battle[data-entrance] #top-stats-bar {display:none!important}
   #battle[data-entrance] #arena {--ground:23%;--performer-top:15%;overflow:hidden!important}
   #battle[data-entrance] #arena .fighters {z-index:2!important}
+  /* Saved HP and fighter layouts may extend under the entrance controls. */
+  #battle[data-entrance] #arena .fighters,
+  #battle[data-entrance] #arena .fighters * {pointer-events:none!important}
+  #battle[data-entrance] #arena .av-entrance {z-index:10!important}
   #battle[data-entrance] #arena::before {
     content:""!important;position:absolute!important;inset:0!important;display:block!important;z-index:1!important;
     background:linear-gradient(0deg,#041528fa 0%,#08152c88 22%,transparent 45%,#08172a33 70%,#031529db),

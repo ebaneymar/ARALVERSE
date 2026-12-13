@@ -73,8 +73,9 @@ const { _electron: electron } = require('playwright');
     console.log('PASS: installed EXE opens, native trial/IPC works, offline Tournament launches, data survives restart.');
     const portable = path.join(scratch, 'Portable');
     const zip = path.join(dist, `ARALVERSE_Windows_${version}_x64.zip`);
-    const extract = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Expand-Archive -LiteralPath $env:ARAL_TEST_ZIP -DestinationPath $env:ARAL_TEST_DEST'], {
-      env: { ...process.env, ARAL_TEST_ZIP: zip, ARAL_TEST_DEST: portable }, timeout: 180000, encoding: 'utf8',
+    // Extract the actual distribution with the same Python runtime used to build it.
+    const extract = spawnSync('python', ['-m', 'zipfile', '-e', zip, portable], {
+      timeout: 180000, encoding: 'utf8',
     });
     if (extract.error) throw extract.error;
     assert.equal(extract.status, 0, extract.stdout + extract.stderr);
