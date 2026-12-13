@@ -242,3 +242,7 @@
   #battle #arena .av-vista canvas {filter:blur(.55px)}
   html[data-graphics=low] #battle #arena .av-vista canvas {filter:none}
 }
+@layer av-classroom-projector1593 {
+  /* Blank space around a fighter is the drag surface for the whole side in Layout. */
+  body.avle-editing1580 #battle:not([data-entrance]) #arena .fighters :is(#blueSide,#redSide) {pointer-events:auto!important}
+}

@@ -64,3 +64,12 @@ html.av-projector body #petGame #petSceneCanvas[data-celebration]{height:clamp(2
 html.av-projector body #petGame #petSceneCanvas[data-celebration] #petAnimalActor{width:min(31%,36vh)!important}
 html.av-projector body #petGame #petSceneCanvas[data-celebration] #petFoodBowl{width:min(15%,18vh)!important}
 }
+@layer av-classroom-projector1593 {
+  /* Keep the fullscreen Layout and Forfeit buttons clear of the floating projector tools. */
+  html[data-av-projector-frame]:not([data-av-mode="tournament"]) #fullscreen-wrapper:has(> .av-projector-controls) #top-stats-bar {
+    box-sizing:border-box!important;padding-right:154px!important;
+  }
+  html.av-projector[data-av-projector-frame]:not([data-av-mode="tournament"]) #fullscreen-wrapper:has(> .av-projector-controls) #top-stats-bar {
+    padding-right:302px!important;
+  }
+}

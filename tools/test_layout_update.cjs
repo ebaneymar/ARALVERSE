@@ -11,7 +11,7 @@ const near = (a,b,label) => assert.ok(Math.abs(a-b)<3,`${label}: expected ${b}, 
   const server = http.createServer((req,res) => {
     const target = path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
     if(!target.startsWith(root+path.sep)){res.writeHead(403).end();return}
-    res.setHeader('Content-Type',target.endsWith('.html')?'text/html; charset=utf-8':target.endsWith('.js')?'text/javascript; charset=utf-8':'application/octet-stream');
+    res.setHeader('Content-Type',target.endsWith('.html')?'text/html; charset=utf-8':target.endsWith('.js')?'text/javascript; charset=utf-8':target.endsWith('.css')?'text/css; charset=utf-8':target.endsWith('.webp')?'image/webp':'application/octet-stream');
     fs.createReadStream(target).on('error',()=>{res.statusCode=404;res.end()}).pipe(res);
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -62,11 +62,13 @@ const near = (a,b,label) => assert.ok(Math.abs(a-b)<3,`${label}: expected ${b}, 
     const hp=await frame.evaluate(()=>[blue[0].hp,red[0].hp]);
     await page.waitForTimeout(650);
     assert.equal(await frame.locator('#timer').textContent(),time,'Question clock remains frozen');
-    const dragStart={x:original.x+35,y:original.y+35};
+    // The full-width arena anchors Blue at the left edge. Drag into the screen.
+    assert.ok(original.x<2 && original.width>900 && original.y+original.height<1080,'Tournament CSS is loaded and Blue is on screen');
+    const dragStart={x:original.x+12,y:original.y+35};
     await page.mouse.move(dragStart.x,dragStart.y);await page.mouse.down();
-    await page.mouse.move(dragStart.x-125,dragStart.y+18,{steps:8});await page.mouse.up();
+    await page.mouse.move(dragStart.x+125,dragStart.y+18,{steps:8});await page.mouse.up();
     let moved=await frame.locator('#blueSide').boundingBox();
-    near(moved.x,original.x-125,'Player card drag X');near(moved.y,original.y+18,'Player card drag Y');
+    near(moved.x,original.x+125,'Player card drag X');near(moved.y,original.y+18,'Player card drag Y');
     const handle=await frame.locator('.avle-handle[data-dir=se]').boundingBox();
     await page.mouse.move(handle.x+7,handle.y+7);await page.mouse.down();await page.mouse.move(handle.x+67,handle.y+42,{steps:8});await page.mouse.up();
     let resized=await frame.locator('#blueSide').boundingBox();near(resized.width,moved.width+60,'Card width resize');near(resized.height,moved.height+35,'Card height resize');near(resized.x,moved.x,'Resize keeps left edge');

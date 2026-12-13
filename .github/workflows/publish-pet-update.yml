@@ -23,6 +23,7 @@ on:
       - src/pet-feeding.html
       - src/layout-editor-1587.js
       - tools/test_independent_layout.cjs
+      - tools/test_layout_update.cjs
       - src/pet-feeding.js
       - src/pet-feeding.css
       - src/pet-fonts.js
