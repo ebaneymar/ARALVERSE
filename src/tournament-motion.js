@@ -172,6 +172,10 @@
     if(kind==='dash'){ax+=.425*gate(t,.19,.46,.58,.91);lean+=20*gate(t,.19,.39,.52,.8);lift=.045*arc(t,.22,.62);}
     if(kind==='spiral'){ax+=.36*gate(t,.21,.56,.7,.96);lift=.26*arc(t,.22,.72);lean+=21*Math.sin(t*9)*gate(t,.18,.32,.67,.9);}
     if(kind==='star'){ax+=.17*gate(t,.15,.42,.69,.96);lift=.30*arc(t,.15,.65);lean+=-16*gate(t,.15,.32,.48,.75)+13*gate(t,.49,.61,.68,.8);}
+    if(fighter==='lakan'){lift=.105*arc(t,.18,.69);lean-=9*arc(t,.16,.45);}
+    if(fighter==='tala'){lift=.32*arc(t,.13,.83);lean+=11*arc(t,.30,.75);}
+    if(fighter==='bakun')lean+=15*Math.sin(t*14)*arc(t,.20,.80);
+    if(fighter==='mayari'){ax+=.07*arc(t,.22,.62);lift=.20*arc(t,.20,.68);}
     if(fighter==='bato'){ax=.25+.045*gate(t,.24,.45,.70,.90);lift=.12*arc(t,.18,.46);lean=12*gate(t,.43,.50,.64,.84);}
     if(fighter==='habagat')lean+=20*Math.sin(t*16)*gate(t,.20,.34,.61,.84);
     if(fighter==='kidlat')ax+=.045*arc(t,.16,.33)-.035*arc(t,.31,.42);

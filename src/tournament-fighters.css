@@ -45,3 +45,38 @@
 }
 #battle #arena .av-team-label1567[data-ready=true]::after {color:#fff5a7;text-shadow:0 1px 3px #583600}
 #battle .av-match-info1567[data-venue]::after {content:attr(data-venue);display:block;color:#ffe7ad;font:650 clamp(9px,.8vw,13px)/1.15 'Segoe UI',sans-serif}
+#avTournamentFighters :is(.av-fighter-groups,.av-crown-group)[hidden]{display:none!important}
+#avTournamentFighters .av-fighter-nav{display:grid;grid-template-columns:1fr 1.2fr;gap:6px;background:#071c29;border-radius:14px;padding:5px}
+#avTournamentFighters .av-fighter-nav button{
+  border:1px solid transparent;border-radius:10px;background:transparent;color:#ffdf93;
+  font:800 clamp(13px,1.26vw,18px)/1.25 'Segoe UI',sans-serif;padding:8px 4px;margin:0;
+}
+#avTournamentFighters .av-fighter-nav [aria-pressed=true]{
+  background:linear-gradient(180deg,#ffebaa,#ffbe48);color:#391c06;border-color:#ffe6a4;text-shadow:none;
+}
+#avTournamentFighters .av-crown-group p{margin:11px 0;text-align:center;color:#ffebbe;line-height:1.4;font-size:clamp(13px,1.15vw,17px)}
+#avTournamentFighters .av-crown-group .av-fighter-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#avTournamentFighters .av-crown-group button{
+  background:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--element) 55%,#131933),#101a36 68%);
+  border:2px solid #ffc95b;box-shadow:inset 0 0 0 3px #142038,inset 0 0 0 4px #f4cf8150;
+  border-radius:18px;overflow:hidden;padding:10px 4px 16px;gap:5px;
+}
+#avTournamentFighters .av-crown-group button:disabled{cursor:default;opacity:1;filter:none;border-color:#7891a6}
+#avTournamentFighters .av-crown-group button:disabled img{filter:saturate(.54);opacity:.85}
+#avTournamentFighters .av-crown-group button:is([aria-pressed=true],:enabled:hover){border-color:#fff3ae;background:radial-gradient(ellipse at 50% 40%,var(--element),#17263e 72%);outline:2px solid #fff0ae;outline-offset:1px}
+#avTournamentFighters .av-crown-group img{width:min(100%,24vh);filter:drop-shadow(0 4px 4px #02051b99)}
+#avTournamentFighters .av-crown-badge{padding:4px 9px;border-radius:25px;background:#ffda86;color:#382209;font-size:clamp(11px,.96vw,14px);font-weight:800}
+#avTournamentFighters :disabled .av-crown-badge{color:#e4edf4;background:#263851}
+#avTournamentFighters .av-crown-group strong{font-size:clamp(18px,1.65vw,25px)}
+#avTournamentFighters .av-crown-group .av-fighter-signature{color:var(--element);font-size:clamp(12px,1vw,16px);font-weight:800}
+#tournamentMatchResult .mq-match-result-tip[hidden]{display:none!important}
+#tournamentMatchResult .av-crown-reward{
+  display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;
+  padding:6px 12px;background:linear-gradient(110deg,#241746,#50275e,#241746);color:#ffdf7a;
+  border-radius:14px;border:2px solid #ffca51;font:800 clamp(15px,1.6vw,26px)/1.2 'Segoe UI',sans-serif;
+}
+#tournamentMatchResult .av-crown-reward img{width:clamp(35px,4vw,59px);height:auto;border-radius:50%;border:2px solid #ffdf83;background:#1a2846}
+@media(max-width:680px){
+  #avTournamentFighters .av-crown-group .av-fighter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #avTournamentFighters .av-crown-group img{max-width:130px}
+}

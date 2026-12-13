@@ -24,6 +24,12 @@ Photos are processed on the classroom device. With the uniform selected, a pupil
 
 Choose **Tournament skins** on a roster card to see that player's Avengers Series collection. Each tournament match medal unlocks the next skin in poster order, from Iron Guard at one win to Ant-Might at ten. Select an unlocked skin to wear its illustrated avatar in matches. The roster's Lalaki / Babae choice selects its artwork. **Gamitin ang uniporme** restores the player's uniform and fitted roster photo.
 
+## Tournament champion fighters · 2.1.0
+
+Open **Tournament → Pumili ng fighter → Mga Kampeon** on a pupil’s card. One championship unlocks Lakan and Tala. Three unlock Bakun and Mayari. Only the series champion earns a crown. The ten original fighters remain available. Champion skills have distinct animations and use the same damage rules.
+
+The gallery checks the pupil’s current saved crowns, including previous tournaments. A replay that rolls back a championship, resetting stats or correcting the crown count can lock a fighter again. The chosen fighter returns when the pupil qualifies again, unless another outfit has been selected.
+
 ## Tournament Arena 2.0
 
 Version 2.0.2 opens Tournament directly on the roster. The launcher and game modes now share offline files under `assets/media`. Both Tournament videos load only when needed. The updater removes the retired pet script only if its contents match the original bundled copy.

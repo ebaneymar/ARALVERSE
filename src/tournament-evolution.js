@@ -283,6 +283,23 @@
     const unlocked=level>0&&wins===rank.wins;
     const line=winCard.querySelector('.mq-match-result-status');
     if(line)line.textContent=(unlocked?'Na-unlock! ':'Winner · ')+rank.name+' · '+wins+(wins===1?' win':' wins');
+    const screen=get('tournamentMatchResult'), tip=screen.querySelector('.mq-match-result-tip');
+    screen.querySelector('.av-crown-reward')?.remove();
+    const heroes=data.isFinal && tChampion && String(tChampion.id)===String(id)
+      ? AVTournamentFighters.rewardsAt(id) : [];
+    tip.hidden=heroes.length>0;
+    if(heroes.length){
+      const note=document.createElement('div');
+      note.className='av-crown-reward';note.setAttribute('role','status');
+      for(const hero of heroes){
+        const portrait=new Image();
+        portrait.src=AVTournamentFighters.frame(hero.id,'face');portrait.alt='';
+        note.append(portrait);
+      }
+      const names=heroes.map(f=>f.name).join(' at ');
+      note.append(document.createTextNode('👑 '+mqBattleLabel(data.winner)+', na-unlock mo sina '+names+'!'));
+      tip.after(note);
+    }
     const actor=sides.map(fighter).find(img=>img.dataset.playerId===String(id));
     const img=winCard.querySelector('img');
     if(img&&actor?.dataset.fighter){

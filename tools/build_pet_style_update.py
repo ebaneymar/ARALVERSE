@@ -1,4 +1,4 @@
-"""Build v2.0.2 from the exact published v1.5.82 package."""
+"""Build v2.1.0 from the exact published v1.5.82 package."""
 import argparse
 from datetime import date
 import hashlib
@@ -11,7 +11,7 @@ from streamline_launch import streamline, retire_pet_script
 from tournament_assets import package_tournament, tournament_template
 from classroom_questions import add_editor_hints, add_import_hints
 
-VERSION = '2.0.2'
+VERSION = '2.1.0'
 BASE_SHA256 = 'ede5d588f50f6c336b6ed0d2dfe644700e75761ddf29c4c1ec5307c891378c2c'
 
 
@@ -177,6 +177,9 @@ def build(base, root, output):
     manifest = {'app':'ARALVERSE','version':VERSION,'published':str(date.today()),'packageType':'app',
       'downloadUrl':f'https://raw.githubusercontent.com/ebaneymar/ARALVERSE/main/{package.name}?sha256={digest}',
       'sha256':digest,'size':len(raw),'notes':[
+        'Champion fighters are here! One Tournament crown unlocks Lakan and Tala. Three crowns unlock Bakun and Mayari. Existing crowns count.',
+        'Open a pupil’s fighter picker and choose Mga Kampeon. Each fighter has an animated signature move and an Ultimate. Damage and HP rules stay the same.',
+        'Only a full Tournament title earns a crown. Progress follows each pupil’s saved crown count on this device.',
         'Tournament opens directly on the player roster. The old Multiplayer start screen and redundant player list no longer load.',
         'Mode pages now share local artwork and fonts. The bracket and Grand Finals movies load when they are played.',
         'Switching modes keeps the previous screen hidden until the selected game is ready. Saved classes, layouts, settings and progress stay on this device.',

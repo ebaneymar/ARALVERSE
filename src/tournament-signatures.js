@@ -28,6 +28,50 @@
     line(c,[[-size*.7,0],[size*.76,0]],'#e8ffd4',size*.10);c.restore();
   }
   const art = {
+    lakan(c,{x,y,t,color}) {
+      // A flying crown with a revolving sunburst and a ruby at its centre.
+      for(let i=0;i<12;i++){
+        const a=i*tau/12+t*6, r=i%2?.26:.34;
+        line(c,[[x+Math.cos(a)*.20,y+Math.sin(a)*.20],[x+Math.cos(a)*r,y+Math.sin(a)*r]],color,.021);
+      }
+      c.save();c.translate(x,y);c.rotate(Math.sin(t*20)*.12);
+      const crown=[[-.13,.115],[-.208,-.116],[-.08,-.033],[0,-.187],[.08,-.033],[.208,-.116],[.13,.115],[-.13,.115]];
+      line(c,crown,'#fff1a7',.022);c.fillStyle='#ff9c24';c.fill();
+      ellipse(c,0,.024,.044,.055,'#ea2644');
+      line(c,[[-.125,.088],[.125,.088]],'#fff4bb',.018);c.restore();
+    },
+    tala(c,{span,dy,u,t,color}) {
+      for(let i=0;i<5;i++){
+        const f=clamp(u-i*.06), x=span*f,y=dy*f-(.21+i*.095)*Math.sin(f*Math.PI);
+        const r=.16-i*.021, pts=[];
+        line(c,[[x-.34,y-.08],[x,y]],i%2?'#ba98ff':color,.05-i*.007);
+        for(let j=0;j<=10;j++){
+          const a=j*tau/10+t*10+i,d=j%2?r*.48:r;
+          pts.push([x+d*Math.cos(a),y+d*Math.sin(a)]);
+        }
+        line(c,pts,'#d2faff',.015);c.fillStyle=i?'#a779ff':'#fff8aa';c.fill();
+      }
+    },
+    bakun(c,{x,y,t,color}) {
+      const points=[];
+      for(let i=0;i<=45;i++){
+        const f=i/45;points.push([x-f*.96,y+Math.sin(f*10+t*13)*.17*f]);
+      }
+      line(c,points,'#037868',.105);line(c,points,color,.055);
+      for(let i=4;i<43;i+=4)leaf(c,points[i][0],points[i][1]-.068,.07,.91,'#ffdc76');
+      c.save();c.translate(x,y);
+      line(c,[[-.23,-.19],[-.04,-.09],[-.09,-.22],[.10,-.04],[.24,-.012],[.21,.085],[-.10,.08],[-.23,-.19]],'#ffe591',.015);
+      c.fillStyle='#10ac8d';c.fill();ellipse(c,.025,-.034,.038,.019,'#fff997',0,.38);
+      wave(c,.08,.064,.24,.04,t*23,'#f6ffe6',.012);c.restore();
+    },
+    mayari(c,{x,y,t,color}) {
+      c.save();c.translate(x,y);c.rotate(t*12);
+      for(let i=0;i<8;i++){
+        c.rotate(tau/8);leaf(c,.30+.04*Math.sin(t*23),0,.071,.55,i%2?'#fff1f0':color);
+      }
+      c.beginPath();c.arc(0,0,.205,.86,tau-.86);c.bezierCurveTo(-.114,-.16,-.114,.16,.134,.155);
+      c.fillStyle='#ffe69a';c.fill();c.lineWidth=.017;c.strokeStyle='#fffce4';c.stroke();c.restore();
+    },
     siklab(c,{x,y,t,color}) {
       const wing=.19+.10*Math.sin(t*28);
       wave(c,x-.61,y,.54,.044,t*16,'#ffab30',.048);

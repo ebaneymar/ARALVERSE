@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict'), path = require('node:path');
 const {pathToFileURL} = require('node:url');
-const names = ['siklab','agos','bato','habagat','kidlat','alab','perlas','luntian','amihan','sinag'];
+const names = ['siklab','agos','bato','habagat','kidlat','alab','perlas','luntian','amihan','sinag','lakan','tala','bakun','mayari'];
 const pupils = ['Juan','Maya','Leo','Lira'].map((name,i)=>({id:'elemental-'+i,name,image:''}));
 const picked = ['kidlat','perlas','habagat','sinag'];
 const normalSkills = ['dash','pulse','spiral','star'];
@@ -13,7 +13,8 @@ async function answer(f,yes) {
 }
 async function frameFor(page) {
   await page.waitForFunction(()=>document.getElementById('gameFrame')?.contentWindow?.AVTournamentCombat &&
-    document.getElementById('gameFrame')?.contentDocument?.readyState==='complete');
+    document.getElementById('gameFrame')?.contentDocument?.readyState==='complete' &&
+    !document.getElementById('gameFrame').hasAttribute('aria-busy'));
   return page.frames().find(f=>f.parentFrame());
 }
 async function checkTeamColors(f,team){
@@ -103,7 +104,7 @@ async function verifyVenuesAndSkills(f) {
     assert.equal(stages.at(-1),'fiesta-stage');
     if(stages.length>1)assert.equal(stages.at(-2),'covered-court');
   }
-  assert.equal(result.uniqueFrames,10);assert.equal(new Set(result.names).size,10);
+  assert.equal(result.uniqueFrames,14);assert.equal(new Set(result.names).size,14);
 }
 async function verifyIdle(page,f,smoke) {
   const current=await snapshot(f);
@@ -206,6 +207,25 @@ async function verifyFighters(page,smoke=false) {
   if(process.env.ARALVERSE_FIGHTER_SHOTS)await page.screenshot({path:process.env.ARALVERSE_FIGHTER_SHOTS+'-gallery.png'});
   for (let i=0;i<4;i++) {
     if(i)await open(i);
+    if(!smoke){
+      const champions=gallery().locator('.av-crown-group');
+      await gallery().locator('.av-champions').click();
+      assert.equal(await champions.locator('button:enabled').count(),[0,2,2,4][i]);
+      if(!i){
+        await f.evaluate(()=>{
+          const api=AVTournamentFighters,player=roster[0],key=api.storageKey(player.id);
+          ARAL_STORAGE.setItem(key,'lakan');
+          if(api.fighterFor(player,{},null).crowns)throw Error('Invalid champion selection');
+          ARAL_STORAGE.removeItem(key);
+        });
+      }else{
+        const champion=['','tala','lakan','mayari'][i];
+        await champions.locator('[data-fighter="'+champion+'"]').click();
+        await gallery().waitFor({state:'hidden'});await open(i);
+        assert.equal(await champions.locator('[aria-pressed=true]').getAttribute('data-fighter'),champion);
+      }
+      await gallery().locator('.av-standard').click();
+    }
     await gallery().locator('[data-fighter="'+picked[i]+'"]').click();await gallery().waitFor({state:'hidden'});
   }
   assert.deepEqual(await rosterSnapshot(),originalRoster);
@@ -216,7 +236,7 @@ async function verifyFighters(page,smoke=false) {
     await page.evaluate(()=>launchGame('tournament'));f=await frameFor(page);
     for(let i=0;i<4;i++) {
       await open(i);
-      assert.equal(await gallery().locator('[aria-pressed=true]').getAttribute('data-fighter'),picked[i]);
+      assert.equal(await gallery().locator('[data-fighter][aria-pressed=true]').getAttribute('data-fighter'),picked[i]);
       await gallery().getByRole('button',{name:'Isara'}).click();
     }
   }
@@ -406,6 +426,42 @@ async function verifyFighters(page,smoke=false) {
   }
   if(!wasOn)await projector.click();
 }
+async function verifyChampionship(page){
+  await page.evaluate(()=>launchGame('tournament'));
+  const f=await frameFor(page);
+  await f.evaluate(async students=>{
+    await fetch('/api/roster/save',{method:'POST',body:JSON.stringify({roster:students})});
+    await mqDiskLoadTournamentRoster();
+    const stats=loadStudentRewards();
+    for(const p of students)stats[p.id]={crowns:0,medals:0,wins:0};
+    saveStudentRewards(stats);
+  },pupils.slice(0,2));
+  for(const p of pupils.slice(0,2)){
+    const card=f.locator('.t-player-card[data-student-id="'+p.id+'"]');
+    await card.focus();await card.press('Enter');
+  }
+  await f.locator('#tShuffleBracket').uncheck();
+  await f.locator('#tStartTournament').click();
+  await f.locator('#tournamentBracket.active').waitFor();
+  await f.locator('#tNextMatch').click();
+  for(const game of [1,2]){
+    await f.locator('#battle.active[data-entrance=final]').waitFor();
+    await f.locator('.av-entrance button').click();await f.waitForFunction(()=>!locked);
+    // End both games in favour of one pupil, even when the finalists swap sides.
+    await f.evaluate(id=>{
+      active(active('blue').id===id?'red':'blue').hp=0;
+      update();win();
+    },pupils[0].id);
+    await f.locator('#tournamentMatchResult.active').waitFor();
+    assert.deepEqual(await f.evaluate(ids=>ids.map(id=>getStudentRewards(id).crowns),pupils.slice(0,2).map(p=>p.id)),[game-1,0]);
+    if(game===1){
+      assert.equal(await f.locator('.av-crown-reward').count(),0);
+      await f.locator('#mqMatchContinue').click();
+    }else{
+      assert.match(await f.locator('.av-crown-reward').textContent(),/Lakan at Tala/);
+    }
+  }
+}
 module.exports={verifyFighters};
 if(require.main===module)(async()=>{
   const {chromium}=require(process.env.ARALVERSE_PLAYWRIGHT||'playwright');
@@ -413,14 +469,14 @@ if(require.main===module)(async()=>{
   try{
     const page=await browser.newPage({viewport:{width:1366,height:768}});page.setDefaultTimeout(14000);
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.addInitScript(()=>{if(window===top)window.mathAPangDesktop={isDesktop:true,saveNow:async()=>({ok:true}),activation:{status:async()=>({state:'trial',canPlay:true,activated:false,remainingDays:7})},updater:{info:async()=>({version:'2.0.1',configured:false,config:{autoCheck:false}}),onProgress:()=>()=>{}}};});
+    await page.addInitScript(()=>{if(window===top)window.mathAPangDesktop={isDesktop:true,saveNow:async()=>({ok:true}),activation:{status:async()=>({state:'trial',canPlay:true,activated:false,remainingDays:7})},updater:{info:async()=>({version:'2.1.0',configured:false,config:{autoCheck:false}}),onProgress:()=>()=>{}}};});
     await page.goto(pathToFileURL(path.resolve(process.argv[2],'game.html')).href);
     await page.waitForFunction(()=>window.AVActivation1581?.getStatus().canPlay);
     await page.locator('#avPortalStart').click();await page.locator('#mqChangeCurriculumBtn').click();
     await page.locator('#mqCurriculumTerm').selectOption('2');await page.locator('#mqCurriculumSubject').selectOption('math');
     await page.locator('#mqCurriculumTopic').selectOption('m2_subtraction');await page.locator('#mqCurriculumContinue').click();
     await page.locator('#modeMenu .tournament-card').click();
-    await verifyFighters(page);assert.deepEqual(errors,[]);
-    console.log('PASS: Entrances, milestone evolution, individual streak transformations and Tournament venues for 2–21 pupils, projector layout, ten unique signatures, per-player charge and banking, correct-only attacks, 12 HP per wrong answer, quiet timeouts, shield and knockout scoring.');
+    await verifyFighters(page);await verifyChampionship(page);assert.deepEqual(errors,[]);
+    console.log('PASS: Entrances, milestone evolution, individual streak transformations and Tournament venues for 2–21 pupils, projector layout, fourteen unique signatures, per-player charge and banking, correct-only attacks, 12 HP per wrong answer, quiet timeouts, shield and knockout scoring.');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
