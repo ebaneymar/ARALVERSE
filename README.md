@@ -24,6 +24,18 @@ Photos are processed on the classroom device. With the uniform selected, a pupil
 
 Choose **Tournament skins** on a roster card to see that player's Avengers Series collection. Each tournament match medal unlocks the next skin in poster order, from Iron Guard at one win to Ant-Might at ten. Select an unlocked skin to wear its illustrated avatar in matches. The roster's Lalaki / Babae choice selects its artwork. **Gamitin ang uniporme** restores the player's uniform and fitted roster photo.
 
+## Tournament Arena 2.0
+
+Open **Start Game → Tournament** and choose **Tournament Graphics** under Time Per Question. The setting is saved on this device.
+
+- **Balanced** is the default. Spectators cheer and flags move behind the fighters.
+- **High** adds moving sunlight, reflections and a camera zoom during Ultimate attacks.
+- **Low** keeps the scenery still and reduces the fighter animation frame rate. Use this on slower laptops.
+
+Choose **Pang-projector** for a larger question and a clean view of the court. **Gamit ng guro** brings back the match controls. The top-center countdown follows the question or strategy timer. The left, up and right arrow keys still select answers. Short questions leave about 70% of the game area for the fighters. Longer problems and clues can use more space.
+
+The portrait, player name, fighter label and HP meter move together in Layout. Small-parts editing and multi-select remain available. Existing custom layout changes are preserved.
+
 ## Tournament fighters
 
 In **Start Game → Tournament**, choose **Pumili ng fighter** on a pupil’s roster card. All ten elemental fighters are available immediately. A selected fighter follows that pupil through the bracket and into the next session. **Gamitin ang uniporme** restores the roster outfit. Earned **Tournament skins** can also be equipped.

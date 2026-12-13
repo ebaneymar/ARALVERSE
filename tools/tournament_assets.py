@@ -57,7 +57,7 @@ def package_tournament(files, root):
         files[prefix + 'tournament-fighters/' + image.name] = image.read_bytes()
     for image in sorted((root / 'src/assets/tournament-arenas').glob('*.webp')):
         files[prefix + 'tournament-arenas/' + image.name] = image.read_bytes()
-    for source in ('tournament-fighters.js', 'tournament-fighters.css', 'tournament-evolution.js', 'tournament-evolution.css', 'tournament-rig.js', 'tournament-signatures.js', 'tournament-motion.js', 'tournament-combat.js'):
+    for source in ('tournament-stadium.css', 'tournament-stadium.js', 'tournament-scenery.js', 'tournament-fighters.js', 'tournament-fighters.css', 'tournament-evolution.js', 'tournament-evolution.css', 'tournament-rig.js', 'tournament-signatures.js', 'tournament-motion.js', 'tournament-combat.js'):
         files[prefix + source] = (root / 'src' / source).read_bytes()
     for source in ('tournament-portraits.js', 'tournament-players.js', 'tournament-players.css'):
         stem, extension = source.rsplit('.', 1)
@@ -65,7 +65,8 @@ def package_tournament(files, root):
 
 
 def tournament_template(template, once):
-    assets = ('<link rel="stylesheet" href="assets/tournament-players-1594.css">'
+    assets = ('<link rel="stylesheet" href="assets/tournament-stadium.css">'
+              '<link rel="stylesheet" href="assets/tournament-players-1594.css">'
               '<script src="assets/tournament-art-1594.js"></script>'
               '<script src="assets/tournament-portraits-1594.js"></script>'
               '<link rel="stylesheet" href="assets/tournament-fighters.css">'
@@ -76,6 +77,8 @@ def tournament_template(template, once):
               '<script src="assets/tournament-signatures.js" defer></script>'
               '<script src="assets/tournament-motion.js" defer></script>'
               '<script src="assets/tournament-combat.js" defer></script>'
+              '<script src="assets/tournament-stadium.js" defer></script>'
+              '<script src="assets/tournament-scenery.js" defer></script>'
               '<script src="assets/tournament-skins.js"></script>'
               '<script src="assets/tournament-players-1594.js"></script>')
     template = once(template, '<html lang="fil">', '<html lang="fil" data-av-mode="tournament">')

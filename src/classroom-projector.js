@@ -62,7 +62,7 @@
     gameDocument = doc?.querySelector('#petGame,#game,#battle,#battleScreen') ? doc : null;
     // Keep the existing activation button accessible without covering the arena's teacher controls.
     const badge = document.getElementById('avActivationBadge1581');
-    if (badge && gameDocument?.documentElement.dataset.avMode === 'bayanihanBoss') shellControls.prepend(badge);
+    if (badge && ['bayanihanBoss','tournament'].includes(gameDocument?.documentElement.dataset.avMode)) shellControls.prepend(badge);
     else if (badge?.parentElement === shellControls) document.body.append(badge);
     if (gameDocument) {
       doc.documentElement.dataset.avProjectorFrame = '';

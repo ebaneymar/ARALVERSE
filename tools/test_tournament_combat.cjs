@@ -170,6 +170,14 @@ async function verifyFighters(page,smoke=false) {
   const card=i=>f.locator('.t-player-card[data-student-id="elemental-'+i+'"]');
   const open=i=>card(i).getByRole('button',{name:/Pumili ng fighter/}).click();
   const gallery=()=>f.locator('#avTournamentFighters');
+  assert.equal(await f.locator('#avGraphics').inputValue(),'balanced');
+  if(!smoke){
+    for(const preset of ['low','high','balanced']){
+      await f.locator('#avGraphics').selectOption(preset);
+      assert.equal(await f.evaluate(()=>ARAL_STORAGE.getItem('avTournamentGraphics200')),preset);
+      assert.equal(await f.locator('html').getAttribute('data-graphics'),preset);
+    }
+  }
   await open(0);
   assert.equal(await gallery().locator('.av-levels [data-state=current]').textContent(),'✦Beginner · 0');
   assert.equal(await gallery().locator('.av-levels div').count(),6);
@@ -229,6 +237,15 @@ async function verifyFighters(page,smoke=false) {
   // Enter a live match with projector mode already on, including in the packaged Windows app.
   assert.equal(await f.locator('html').evaluate(el=>el.classList.contains('av-projector')),true);
   const large=await checkArena(f);
+  const layout=await f.evaluate(()=>{
+    const arena=document.getElementById('arena'),button=document.querySelector('#answers button');
+    return {ratio:arena.clientHeight/innerHeight,clock:arena.querySelector('.av-clock').textContent,
+      portrait:arena.querySelector('.av-portrait').src,scenery:arena.querySelector('.av-vista canvas').width,
+      ink:getComputedStyle(button).webkitTextFillColor};
+  });
+  assert.ok(layout.ratio>.49 && layout.scenery>300 && +layout.clock>0,JSON.stringify(layout));
+  assert.match(layout.portrait,/kidlat-face/);
+  assert.equal(layout.ink,'rgb(10, 19, 56)');
   if(!smoke){
     const original=page.viewportSize();
     for(const viewport of [{width:1917,height:997},{width:1280,height:720}]){
@@ -379,7 +396,7 @@ if(require.main===module)(async()=>{
   try{
     const page=await browser.newPage({viewport:{width:1366,height:768}});page.setDefaultTimeout(14000);
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.addInitScript(()=>{if(window===top)window.mathAPangDesktop={isDesktop:true,saveNow:async()=>({ok:true}),activation:{status:async()=>({state:'trial',canPlay:true,activated:false,remainingDays:7})},updater:{info:async()=>({version:'1.6.0',configured:false,config:{autoCheck:false}}),onProgress:()=>()=>{}}};});
+    await page.addInitScript(()=>{if(window===top)window.mathAPangDesktop={isDesktop:true,saveNow:async()=>({ok:true}),activation:{status:async()=>({state:'trial',canPlay:true,activated:false,remainingDays:7})},updater:{info:async()=>({version:'2.0.0',configured:false,config:{autoCheck:false}}),onProgress:()=>()=>{}}};});
     await page.goto(pathToFileURL(path.resolve(process.argv[2],'game.html')).href);
     await page.waitForFunction(()=>window.AVActivation1581?.getStatus().canPlay);
     await page.locator('#avPortalStart').click();await page.locator('#mqChangeCurriculumBtn').click();

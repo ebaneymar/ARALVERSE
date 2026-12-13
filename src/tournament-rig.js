@@ -245,7 +245,7 @@
     Object.values(sides).some(s=>rigs[s.actor.dataset.fighter]);}
   function tick(now) {
     request=null;if(!awake()){previous=null;return;}
-    if(previous===null || now-previous>=1000/28-1){
+    if(previous===null || now-previous>=1000/(document.documentElement.dataset.graphics==='low'?15:28)-1){
       const delta=previous===null?0:Math.min(.1,(now-previous)/1000);previous=now;
       for(const s of Object.values(sides)){s.clock+=delta;render(s);}
     }

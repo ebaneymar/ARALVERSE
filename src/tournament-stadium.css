@@ -1,0 +1,244 @@
+/* The projector layer is prepended by the host. Keep these overrides scoped to Tournament. */
+@layer av-classroom-projector1593 {
+  html[data-av-mode=tournament] #battle {
+    --ink:#0a143c;--brass:#f3a638;--gold:#ffdf7c;--cream:#fffaea;
+    --tools:clamp(35px,5.1vh,52px);
+    --type:var(--av-t-font1557,'Segoe UI',sans-serif);
+    --q:clamp(22px,min(3.05vw,5.3vh),62px);--a:clamp(21px,min(3.45vw,5.7vh),64px);
+    background:#0a143c!important;
+  }
+  html.av-projector[data-av-mode=tournament] #battle {
+    --q:clamp(24px,min(3.6vw,6.15vh),74px);--a:clamp(23px,min(3.9vw,6.45vh),78px);
+  }
+  html.av-projector:not(.av-projector-tools-open)[data-av-mode=tournament] #battle {--tools:0px}
+  html.av-projector:not(.av-projector-tools-open) #battle #top-stats-bar {display:none!important}
+  #battle #fullscreen-wrapper {
+    position:relative!important;background:var(--ink)!important;
+    grid-template-rows:minmax(230px,1fr) minmax(30%,max-content)!important;
+  }
+  #battle #top-stats-bar {top:1px!important;max-width:100%!important}
+  #battle #top-stats-bar .actions button {background:linear-gradient(#1f3875,#101942)!important;border-color:#697da7!important}
+  #battle #fullscreen-wrapper .av-projector-controls {top:auto!important;bottom:31%!important;right:4px!important;opacity:.9}
+  #battle #arena {--ground:5.8%!important;--plate:clamp(53px,min(11.4vh,7.2vw),135px);
+    --pad:calc(var(--tools) + 1.3vh);--performer-top:calc(var(--pad) + var(--plate) + 1.8vh)!important;
+    overflow:hidden!important;background-position:center 53%!important;
+  }
+  #battle[data-entrance] #arena {--performer-top:15%!important;--ground:23%!important}
+  #battle[data-entrance] #fullscreen-wrapper {grid-template-rows:minmax(0,1fr)!important}
+  #battle[data-entrance] #arena .av-clock,#battle[data-entrance] .av-vista {display:none!important}
+  #battle #arena .fighters {z-index:2!important}
+  #battle #arena .av-tourney-effect {z-index:3!important}
+  #battle #arena .side {--medal:calc(var(--plate)*1.19);--rim:#ffcc59}
+  #battle #arena #blueSide {--accent:#1c65d4;--panel-left:3%!important}
+  #battle #arena #redSide {--accent:#c12036;--panel-left:17%!important}
+  #battle #arena .side>.av-nameplate {
+    left:var(--panel-left)!important;top:var(--pad)!important;height:var(--plate)!important;width:80%!important;
+    background:linear-gradient(165deg,var(--accent) -40%,#0a143c 65%)!important;
+    border:2px solid #ffcf5f!important;box-shadow:0 0 0 2px #803812,inset 0 0 0 1px #fff198,0 4px 7px #05081c90!important;
+    border-radius:50px 14px 28px 50px!important;overflow:visible!important;
+  }
+  #battle #arena #redSide>.av-nameplate {border-radius:14px 50px 50px 28px!important}
+  #battle #arena .av-nameplate .av-portrait {
+    display:block!important;position:absolute!important;top:50%!important;transform:translateY(-50%)!important;
+    width:var(--medal)!important;height:var(--medal)!important;max-width:none!important;max-height:none!important;
+    border-radius:50%!important;box-sizing:border-box!important;border:3px solid var(--rim)!important;
+    background:radial-gradient(at 45% 75%,var(--accent),#081031)!important;
+    box-shadow:0 0 0 2px #69320b,0 3px 7px #0507219c,inset 0 0 0 2px #ffffad!important;
+    object-fit:cover!important;object-position:50% 25%!important;left:-1%!important;
+  }
+  #battle #arena #redSide .av-portrait {left:auto!important;right:-1%!important}
+  #battle #arena #redSide .av-portrait[data-look=fighter] {transform:translateY(-50%) scaleX(-1)!important}
+  #battle #arena .av-portrait:not([data-look=fighter]) {object-position:50% 2%!important}
+  #battle #arena .side>.name,#battle #arena .side>.av-team-label1567 {
+    top:calc(var(--pad) + var(--plate)*.05)!important;bottom:auto!important;height:calc(var(--plate)*.43)!important;
+    color:#fff!important;text-shadow:0 2px 2px #000a!important;z-index:3!important;
+    line-height:1!important;padding:0!important;white-space:nowrap!important;
+  }
+  #battle #arena .side :is(#blueName,#redName) {
+    left:calc(4% + var(--medal))!important;width:calc(49% - var(--medal))!important;
+    justify-content:flex-start!important;font-size:calc(clamp(14px,2.15vw,44px)*var(--av-t-name1557,1))!important;
+    --rank-size:clamp(14px,1.7vw,36px);--badge-space:0px;
+  }
+  #battle #arena .side #redName {left:auto!important;right:calc(4% + var(--medal))!important;justify-content:flex-end!important}
+  #battle #arena .side .name::after {display:none!important}
+  #battle #arena .side .name .mq-v163-name-line {font-size:min(1em,calc((100cqi - var(--rank-size) - 9px)/var(--av-name-em,8)))!important;color:white!important;line-height:1.04!important}
+  #battle #arena .side .av-team-label1567 {
+    left:53%!important;width:28%!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;
+    font-size:0!important;box-shadow:none!important;border:none!important;background:none!important;overflow:hidden!important;
+  }
+  #battle #arena #redSide .av-team-label1567 {left:19%!important;right:auto!important;flex-direction:row-reverse!important}
+  #battle #arena .av-team-label1567::before {
+    content:attr(data-hero)!important;font:900 italic clamp(11px,1.36vw,25px)/1 var(--type)!important;
+    color:var(--gold)!important;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;
+  }
+  #battle #arena .av-team-label1567[data-charge]::after {font:800 clamp(10px,.88vw,17px)/1 var(--type)!important;margin:0 .32vw;padding:0;border:none;color:#d2ecff}
+  #battle #arena .av-team-label1567[data-ready=true]::after {color:#fff586}
+  #battle #arena .side>.hpShell {
+    left:calc(4% + var(--medal))!important;top:calc(var(--pad) + var(--plate)*.51)!important;
+    width:calc(77% - var(--medal))!important;height:calc(var(--plate)*.41)!important;
+    background:#210f32!important;box-shadow:0 0 0 1px #753919,inset 0 1px 4px #060c23!important;
+    border:2px solid var(--gold)!important;border-radius:7px 7px 20px 7px!important;
+  }
+  #battle #arena #redSide>.hpShell {left:auto!important;right:calc(4% + var(--medal))!important;border-radius:7px 7px 7px 20px!important}
+  #battle #arena #blueHp {background:linear-gradient(#98f7ff,#1677d7 32%,#144bfd 64%,#0931aa 92%,#10c4ff)!important}
+  #battle #arena #redHp {margin-left:auto!important;background:linear-gradient(#ffb5a6,#ff5243 28%,#fb0427 58%,#b40520 90%,#ff7358)!important}
+  #battle #arena .side :is(#redHpText,#blueHpText) {
+    color:white!important;text-shadow:0 2px 2px #00112f,0 0 3px #00112f!important;line-height:1!important;
+    font-size:clamp(12px,min(2.93vh,1.7vw),36px)!important;
+  }
+  #battle #arena .side .av-battle-stats1567 {
+    left:7.5%!important;top:calc(var(--pad) + var(--plate) + 1.15vh)!important;min-height:0!important;
+    padding:3px 6px!important;width:max-content!important;max-width:42%!important;border:1px solid #ffdd8f!important;
+    color:#fff3cb!important;background:#0b1638e6!important;box-shadow:0 2px 3px #1115!important;
+  }
+  #battle #arena .side #redStats1567 {right:7.5%!important;left:auto!important}
+  #battle #arena .side .av-battle-stats1567 span {font-size:clamp(10px,.9vw,18px)!important}
+  #battle #arena .side .av-battle-stats1567 svg {width:clamp(11px,1.05vw,22px)!important}
+  #battle #arena .av-battle-vs1567 {display:none!important}
+  #battle #arena .av-clock {
+    position:absolute;top:calc(var(--pad) - .6vh);left:50%;transform:translateX(-50%);width:11.4%;
+    height:calc(var(--plate)*.97);display:grid;place-items:center;padding-bottom:.18em;box-sizing:border-box;
+    color:white;background:radial-gradient(ellipse at 50% 0,#354b88,#0a1034 80%);
+    border:3px solid var(--gold);border-radius:18% 18% 47% 47%;z-index:4;pointer-events:none;
+    font:1000 min(6.4vh,4.6vw)/1 var(--type)!important;text-shadow:0 3px 1px #05081f;
+    box-shadow:0 0 0 2px #93420e,0 3px 8px #1416299c,inset 0 0 0 2px #fcb539;
+  }
+  #battle #arena .av-clock[data-urgent=true] {color:#ffac82;background:#771328}
+  #battle #arena .av-match-heading1567 {
+    z-index:5!important;top:calc(var(--pad) + var(--plate)*.69)!important;bottom:auto!important;
+    width:26%!important;max-width:26%!important;gap:4px!important;
+  }
+  #battle #arena .av-match-info1567,#battle #arena #mqGrandFinalBanner {
+    color:var(--ink)!important;background:linear-gradient(#fff599,#ffbf35)!important;padding:3px 1.5vw!important;
+    border:1px solid #ffedab!important;border-radius:5px!important;box-shadow:0 2px 1px #702e0e!important;
+  }
+  #battle #arena .av-match-info1567 strong,#battle #arena #mqGrandFinalBanner .mq-gf-title {
+    color:var(--ink)!important;font:950 italic clamp(12px,1.42vw,27px)/1.1 var(--type)!important;text-shadow:none!important;
+  }
+  #battle #arena .av-match-info1567 small,#battle #arena #mqGrandFinalBanner .mq-gf-score {
+    color:#42270c!important;font-size:clamp(10px,.88vw,17px)!important;text-shadow:none!important;
+  }
+  #battle #arena .av-match-info1567::after {display:none!important}
+  #battle #arena #turn[data-label] {
+    position:relative!important;inset:auto!important;transform:none!important;margin:clamp(8px,9vh,106px) 0 0!important;
+    width:max-content!important;max-width:100%!important;box-sizing:border-box!important;
+    padding:.8vh 1.7vw!important;border:2px solid #ffe089!important;border-radius:16px 4px!important;
+    background:linear-gradient(170deg,#173c8c,#09112e)!important;box-shadow:0 2px 0 #924920,0 4px 8px #0d142966!important;
+    font-size:0!important;color:#ffe69c!important;overflow:hidden!important;
+  }
+  #battle #arena #turn[data-team=red] {background:linear-gradient(170deg,#af1932,#360f28)!important}
+  #battle #arena #turn[data-label]::before {content:attr(data-label)!important;-webkit-text-fill-color:#ffe698!important;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase;font:900 italic clamp(11px,1.8vw,38px)/1.2 var(--type)!important}
+  #battle #arena:is([data-skill],[data-cinematic]) #turn {visibility:hidden!important}
+  #battle #arena .av-tourney-cue,#battle #arena .av-awaken {top:47%!important;z-index:6!important}
+  #battle #arena .av-tourney-cue {border:2px solid #ffe998;background:linear-gradient(160deg,#201d50,#080d31)}
+  #battle #arena .av-face-note {bottom:1%!important}
+  #battle #arena .av-vista {position:absolute;inset:0;pointer-events:none;overflow:hidden;background:inherit;z-index:0}
+  #battle #arena .av-vista canvas {width:100%;height:100%;display:block}
+  #battle #arena .av-vista,#battle #arena .av-tourney-effect {transform-origin:var(--camera-origin,50%) 67%;scale:var(--camera-scale,1)}
+  #battle #arena .av-vista::after {content:"";position:absolute;inset:0;background:linear-gradient(#10153c66,transparent 30%,transparent 82%,#0d163f42);box-shadow:inset 0 0 7vw #22193e38}
+  html[data-graphics=high] #battle:not([data-entrance]) #arena .side img.photo[data-fighter] {
+    -webkit-box-reflect:below -1.8% linear-gradient(transparent 87%,#0006);
+  }
+}
+@layer av-classroom-projector1593 {
+  html body #battle #fullscreen-wrapper .qa {
+    display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;
+    background:radial-gradient(ellipse at 50% 0%,#232778,#0c1142 68%,#070a28)!important;
+    border:3px solid #ffcb57!important;border-radius:22px 22px 0 0!important;
+    box-shadow:inset 0 0 0 2px #99461a,inset 0 0 0 4px #ffdf84,0 -3px 9px #210b2266!important;
+    padding:1.3vh 2.6vw 1.8vh!important;gap:1vh!important;overflow:visible!important;
+    box-sizing:border-box!important;color:white!important;
+  }
+  #battle #fullscreen-wrapper .qa .instruction,#battle #fullscreen-wrapper .qa .timerRow {display:none!important}
+  html body #battle #fullscreen-wrapper .qa :is(#question,#display,#battleMsg){
+    display:block!important;flex:none!important;width:100%!important;min-height:0!important;height:auto!important;
+    text-align:center!important;margin:0!important;padding:0!important;line-height:1.1!important;
+    overflow-wrap:anywhere!important;white-space:normal!important;color:white!important;
+    background:transparent!important;text-shadow:0 .055em .02em #030727!important;
+    font-family:var(--type)!important;font-weight:900!important;border:0!important;max-height:none!important;
+  }
+  html body #battle #fullscreen-wrapper .qa #question {font-size:calc(var(--q)*var(--av-t-question1557,1))!important}
+  html body #battle[data-prompt-size=long] #fullscreen-wrapper .qa #question {font-size:calc(.73*var(--q)*var(--av-t-question1557,1))!important}
+  html body #battle #fullscreen-wrapper .qa #display {font-size:calc(.82*var(--q)*var(--av-t-context1557,1))!important;color:#ffe59e!important}
+  html body #battle #fullscreen-wrapper .qa #battleMsg {font-size:clamp(13px,1.35vw,27px)!important;color:#ffecae!important}
+  html body #battle #fullscreen-wrapper .qa :is(#display,#battleMsg,#question):empty {display:none!important}
+  html body #battle #fullscreen-wrapper .qa #answers {
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-areas:none!important;
+    grid-template-rows:auto!important;gap:1.5vw!important;width:100%!important;max-width:none!important;
+    margin:0!important;min-height:0!important;height:auto!important;padding:0!important;align-items:stretch!important;
+  }
+  html body #battle #fullscreen-wrapper .qa #answers:not(.mq-action-mode):not(.mq-player-select-mode)>button.answer {
+    display:flex!important;justify-content:center!important;align-items:center!important;grid-area:auto!important;
+    position:relative!important;box-sizing:border-box!important;min-width:0!important;max-width:none!important;
+    min-height:clamp(54px,11.1vh,135px)!important;height:auto!important;max-height:none!important;
+    font-size:calc(var(--a)*var(--av-t-choice1557,1))!important;font-weight:900!important;
+    text-transform:none!important;letter-spacing:0!important;line-height:1.1!important;white-space:normal!important;
+    overflow-wrap:anywhere!important;overflow:hidden!important;text-align:center!important;
+    border-radius:clamp(12px,1.4vw,28px)!important;border:3px solid #ffcc50!important;
+    box-shadow:0 3px 0 #954711,0 5px 6px #03062599,inset 0 0 0 3px #224eb7,inset 0 0 0 5px #fff!important;
+    padding:.8vh 1.5vw .8vh 5.9vw!important;margin:0!important;
+  }
+  html body #battle[data-answer-size=medium] #fullscreen-wrapper .qa #answers:not(.mq-action-mode):not(.mq-player-select-mode)>button.answer[data-a] {font-size:calc(.68*var(--a)*var(--av-t-choice1557,1))!important}
+  html body #battle[data-answer-size=long] #fullscreen-wrapper .qa #answers:not(.mq-action-mode):not(.mq-player-select-mode)>button.answer[data-a] {font-size:calc(.52*var(--a)*var(--av-t-choice1557,1))!important}
+  #battle #fullscreen-wrapper .qa #answers button[data-a]:not(.ok,.no,.correct,.wrong,.bad,.good) {
+    background:linear-gradient(#fffcf3,#fff8e4 62%,#ffe8b9)!important;color:#0a1338!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;
+  }
+  #battle #fullscreen-wrapper .qa #answers button[data-a]:enabled:hover {background:#fff3ad!important}
+  #battle #fullscreen-wrapper .qa #answers button[data-a]:is(.ok,.no) {color:white!important;opacity:1!important;text-shadow:0 2px 3px #0d143c66!important}
+  #battle #fullscreen-wrapper .qa #answers button.ok {background:linear-gradient(#129654,#046c41)!important}
+  #battle #fullscreen-wrapper .qa #answers button.no {background:linear-gradient(#dc3846,#990e27)!important}
+  #battle #fullscreen-wrapper .qa #answers button[data-a]::before {
+    content:"↑"!important;position:absolute!important;inset:50% auto auto 1.25vw!important;transform:translateY(-50%)!important;
+    display:grid!important;place-items:center!important;width:clamp(24px,4vw,70px)!important;height:clamp(24px,4vw,70px)!important;
+    background:linear-gradient(#1e4baf,#0c164a)!important;border-radius:50%!important;
+    font:900 clamp(19px,3vw,51px)/1 'Segoe UI Symbol',Arial,sans-serif!important;color:white!important;-webkit-text-fill-color:white!important;
+    box-shadow:inset 0 2px 1px #5097ff,0 2px 0 #05092d!important;
+  }
+  #battle #fullscreen-wrapper .qa #answers button[data-direction=left]::before {content:"←"!important}
+  #battle #fullscreen-wrapper .qa #answers button[data-direction=right]::before {content:"→"!important}
+  #battle #fullscreen-wrapper .qa #answers button[data-a].ok::before {content:"✓"!important}
+  #battle #fullscreen-wrapper .qa #answers button[data-a].no::before {content:"✕"!important}
+  #battle #fullscreen-wrapper .qa #answers button[data-a]::after {content:none!important}
+  #battle #fullscreen-wrapper .qa #answers.mq-action-mode .answer {border-color:#ffe087!important;min-height:11vh!important;height:auto!important;padding:1vh .6vw!important}
+  .av-graphics small {display:block;margin-top:3px;font:600 12px/1.25 'Segoe UI',sans-serif;color:#425966}
+  @media(max-height:640px){
+    html body #battle #arena #turn[data-label] {margin-top:4vh!important}
+    html body #battle #fullscreen-wrapper .qa {gap:.6vh!important;padding-block:1.2vh!important}
+  }
+  @media(max-width:850px) {
+    #battle #arena .side .av-team-label1567::before {max-width:11vw}
+    #battle #arena .av-team-label1567[data-charge]::after {font-size:9px!important}
+    #battle #arena .av-match-info1567 small {display:none!important}
+    #battle #arena #turn[data-label] {margin-top:7vh!important}
+    #battle #arena .av-clock {width:13%}
+  }
+  @media(max-width:620px) {
+    #battle #arena .side .av-team-label1567::before {display:none!important}
+    #battle #arena .side>.av-nameplate {width:86%!important}
+    #battle #arena #redSide {--panel-left:11%!important}
+    #battle #arena .side {--medal:10vw}
+    #battle #arena .side :is(#blueName,#redName) {width:calc(58% - var(--medal))!important}
+    #battle #arena .side .av-battle-stats1567 {max-width:75%!important}
+    #battle #arena .av-match-heading1567 {top:calc(var(--pad) + var(--plate) + 1vh)!important;max-width:30%!important;width:30%!important}
+    #battle #arena .av-match-info1567 strong {font-size:9px!important}
+    #battle #arena #turn[data-label] {margin-top:2vh!important}
+    #battle #arena .side>.hpShell {width:calc(81% - var(--medal))!important}
+    #battle #arena .side #redName {left:auto!important}
+    html body #battle #fullscreen-wrapper .qa #answers:not(.mq-action-mode):not(.mq-player-select-mode)>button.answer {flex-direction:column!important;gap:3px!important;padding:8px!important}
+    #battle #fullscreen-wrapper .qa #answers button[data-a]::before {position:static!important;transform:none!important}
+  }
+}
+@layer av-classroom-projector1593 {
+  #battle #fullscreen-wrapper .qa #display .mq-action-countdown {color:#ffecae!important;-webkit-text-fill-color:currentColor!important}
+  #battle #fullscreen-wrapper .qa #answers .answer[data-mq-action] {
+    color:white!important;text-shadow:0 2px 2px #05082f88!important;
+    box-shadow:inset 0 2px 2px #fff6,0 3px 2px #0008!important;border-radius:15px!important;
+  }
+  #battle #fullscreen-wrapper .qa #answers .answer[data-mq-action] small {font-size:clamp(12px,1.45vw,28px)!important}
+  #battle #fullscreen-wrapper .qa #answers .answer[data-mq-action=attack] {background:linear-gradient(#d8342a,#a01032)!important}
+  #battle #fullscreen-wrapper .qa #answers .answer[data-mq-action=heal] {background:linear-gradient(#069757,#00604b)!important}
+  #battle #fullscreen-wrapper .qa #answers .answer[data-mq-action=defend] {background:linear-gradient(#256bc4,#1c328f)!important}
+  #battle #fullscreen-wrapper .qa #answers .answer[data-mq-action]:hover {filter:brightness(1.2)!important}
+  #battle #arena .av-vista canvas {filter:blur(.55px)}
+  html[data-graphics=low] #battle #arena .av-vista canvas {filter:none}
+}

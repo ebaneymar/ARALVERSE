@@ -34,6 +34,7 @@
     }
   }
   function clear() {
+    field.style.removeProperty('--camera-scale');field.style.removeProperty('--camera-origin');
     window.AVTournamentRig?.clearAction();
     ctx?.setTransform(1,0,0,1,0,0);ctx?.clearRect(0,0,canvas.width,canvas.height);
     for (const actor of Object.values(actors)) {
@@ -128,7 +129,7 @@
     }
   }
   function prepare(w,h) {
-    const dpr=Math.min(devicePixelRatio||1,2);
+    const dpr=Math.min(devicePixelRatio||1,document.documentElement.dataset.graphics==='high'?2:1);
     if(canvas.width!==Math.round(w*dpr))canvas.width=Math.round(w*dpr);
     if(canvas.height!==Math.round(h*dpr))canvas.height=Math.round(h*dpr);
     ctx?.setTransform(dpr,0,0,dpr,0,0);ctx?.clearRect(0,0,w,h);
@@ -192,8 +193,20 @@
     const travel=(ax-.25)*2*span, pushed=.09*span*recoil;
     // Scale slightly into the distance at the top of a jump so the entire pose stays on screen.
     const depth=1-lift*.83, up=Math.min(lift*h,Math.max(0,(start.feet-.04-start.tall*depth)*h));
-    position(side,direction*travel,up,lean,pose,depth*(1+.025*wind));
-    position(ex.defenderSide,direction*pushed,.014*h*recoil,-12*recoil,defend>.1?'guard':'idle',1-.02*recoil);
+    // Project actors, backdrop and particle canvas around the same impact point.
+    // Keep names, HP and the question fixed so the camera never moves a control.
+    const zoom=ex.ultimate&&!ex.reduced&&document.documentElement.dataset.graphics==='high'?
+      .104*gate(t,.08,.47,.68,.97):0;
+    const focus=.5+direction*.11;
+    if(zoom){
+      field.style.setProperty('--camera-origin',100*focus+'%');
+      field.style.setProperty('--camera-scale',1+zoom);
+    }else field.style.removeProperty('--camera-scale');
+    function project(who,origin,x,y,angle,stance,size){
+      position(who,x+zoom*((origin.x-focus)*w+x),y+zoom*((.67-origin.feet)*h+y),angle,stance,size*(1+zoom));
+    }
+    project(side,start,direction*travel,up,lean,pose,depth*(1+.025*wind));
+    project(ex.defenderSide,targetStart,direction*pushed,.014*h*recoil,-12*recoil,defend>.1?'guard':'idle',1-.02*recoil);
     window.AVTournamentRig?.setAction(ex,t);
     if(!ctx)return;
     const size=Math.max(20,Math.min(start.tall,targetStart.tall)*h);

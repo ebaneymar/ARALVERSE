@@ -1,4 +1,4 @@
-"""Build v1.6.0 from the exact published v1.5.82 package."""
+"""Build v2.0.0 from the exact published v1.5.82 package."""
 import argparse
 from datetime import date
 import hashlib
@@ -10,7 +10,7 @@ import zipfile
 from tournament_assets import package_tournament, tournament_template
 from classroom_questions import add_editor_hints, add_import_hints
 
-VERSION = '1.6.0'
+VERSION = '2.0.0'
 BASE_SHA256 = 'ede5d588f50f6c336b6ed0d2dfe644700e75761ddf29c4c1ec5307c891378c2c'
 
 
@@ -150,6 +150,9 @@ def build(base, root, output):
     manifest = {'app':'ARALVERSE','version':VERSION,'published':str(date.today()),'packageType':'app',
       'downloadUrl':f'https://raw.githubusercontent.com/ebaneymar/ARALVERSE/main/{package.name}?sha256={digest}',
       'sha256':digest,'size':len(raw),'notes':[
+        'Tournament Arena uses a larger stage, portrait HP bars, a centered countdown and high-contrast answer keys. Turn on Pang-projector to focus on the match.',
+        'Five school venues feature animated supporters, festive flags and shifting light. High graphics adds reflected fighters and an Ultimate camera zoom.',
+        'Choose High, Balanced or Low under Tournament Graphics before starting. Balanced is the default. Existing fighters, rewards, answer rules and saved Layout controls remain available.',
         'Tournament fighters transform after three consecutive correct answers by the same pupil. The next Attack launches an elemental Ultimate. Heal or Defend keeps it ready until a miss or the end of the game.',
         'Each match opens with a skippable entrance featuring both players, rank, championship history and an animated VS reveal. Grand Finals use the championship movie. The question timer starts after the entrance.',
         'Character Evolution follows saved Fight Victories across modes. Earn Elite at 5, Master at 10, Legendary at 20, Mythical at 30 and Immortal at 50. New outfits, auras and celebrations are cosmetic.',

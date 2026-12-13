@@ -121,7 +121,12 @@ async function verifyTournament(page) {
     const actor=await f.locator('#'+side+'Photo').boundingBox(),question=await f.locator('#question').boundingBox();
     const letters=await f.locator('#'+side+'Name .mq-v163-player-name').boundingBox();
     assert.ok(letters.y>=name.y-1&&letters.y+letters.height<=name.y+name.height+1,'Player name fits fully inside the gold plate');
-    assert.ok(hp.x>=name.x+name.width-1&&Math.abs(hp.y+hp.height/2-name.y-name.height/2)<4,'HP is on the same nameplate');
+    const plate=await f.locator('#'+side+'Nameplate').boundingBox();
+    const portrait=await f.locator('#'+side+'Nameplate .av-portrait').boundingBox();
+    const field=await f.locator('#arena').boundingBox();
+    assert.ok(portrait.width>30 && portrait.x>=field.x && portrait.x+portrait.width<=field.x+field.width+1,'The player portrait is visible');
+    assert.ok(hp.x>=plate.x-1&&hp.x+hp.width<=plate.x+plate.width+1&&hp.y>=name.y+name.height-1&&
+      hp.y+hp.height<=plate.y+plate.height+1,'The HP meter sits beneath the name on the same plate');
     assert.ok(hp.y+hp.height<=actor.y+2&&actor.y+actor.height<question.y,'Nameplate, full-body player and question follow the schoolyard layout');
     assert.equal(await f.locator('#'+side+'Stats1567 span').count(),4);
   }
