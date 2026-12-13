@@ -120,7 +120,8 @@
     if(!level)return;
     const [hx,hy]=rig[pose], cape=level<3;
     const spread=enabled()?Math.sin(s.clock*3.3+s.phase):0;
-    const glow=ultimate?13+spread*4:5+level*.75+spread*2;
+    // Keep the outline around grounded boots steady while the cape and hair move.
+    const glow=ultimate?13+spread*4:5+level*.75;
     actor.style.setProperty('--av-glow',glow.toFixed(1)+'px');
     const center=pose==='guard'?hx+28:hx-15;
     const width=cape?Math.min(232,center+54):Math.min(378,2*Math.min(center+14,400-center));
