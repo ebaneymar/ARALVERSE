@@ -83,6 +83,21 @@ def tournament_template(template, once):
               '<script src="assets/tournament-players-1594.js"></script>')
     template = once(template, '<html lang="fil">', '<html lang="fil" data-av-mode="tournament">')
     template = once(template, '<head>', '<head>' + assets)
+    # This fork used to boot the multiplayer home, then switch to the bracket
+    # manager on DOMContentLoaded. Keep the shared battle controls, skip that page.
+    start = template.index('<section id="home" class="screen active">')
+    template = template[:start] + template[template.index('</section>', start) + len('</section>'):]
+    template = once(template, '<section id="tournamentSetup" class="screen">',
+                    '<section id="tournamentSetup" class="screen active">')
+    template = once(template, '  $("home").classList.remove("active");', '')
+    template = once(template, '$("goSetup").onclick=()=>show("setup");$("toHome").onclick=()=>show("home");',
+                    '$("toHome").onclick=()=>show("tournamentSetup");')
+    # Never build a hidden second set of player cards for the multiplayer picker.
+    template = once(template, 'function renderRoster(){', 'function renderRoster(){\n  if(!$("setup").classList.contains("active"))return;')
+    # initTournamentMode already renders the decorated roster on DOMContentLoaded.
+    # An unconditional second render destroys the focused card on quick clicks.
+    template = once(template, '()=>{mqInstallBattleExtras();setTimeout(()=>{try{renderTournamentRoster()}catch(e){}},250)}',
+                    'mqInstallBattleExtras')
     start = '  $("bluePhoto").onerror=function(){this.onerror=null;this.src=MQ_BATTLE_PLACEHOLDER};'
     end = '  $("redPhoto").src=mqBattleImage(r);'
     left = template.index(start)
@@ -160,8 +175,6 @@ def tournament_template(template, once):
     wrong_fx = '    window.MQFX&&window.MQFX.wrong(btn,q);'
     assert template.count(wrong_fx) == 2
     template = template.replace(wrong_fx,'')
-    template = once(template, 'Kapag mali o naubos ang oras, may counterattack ang kalaban.',
-                    'Kapag mali ang sagot, bawas 12 HP. Kapag naubos ang oras, makikita ang tamang sagot at lilipat ang turno.')
     template = once(template, 'activated SHIELD for one mistake.', 'activated SHIELD for one extra question after a miss.')
     template = once(template, 'function resetStrategy(){\n    window.mqStrategySuccessfulMoves',
                     'function resetStrategy(){\n    window.AVTournamentCombat?.reset();\n    window.mqStrategySuccessfulMoves')

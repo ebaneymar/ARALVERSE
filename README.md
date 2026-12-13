@@ -26,6 +26,8 @@ Choose **Tournament skins** on a roster card to see that player's Avengers Serie
 
 ## Tournament Arena 2.0
 
+Version 2.0.2 opens Tournament directly on the roster. The launcher and game modes now share offline files under `assets/media`. Both Tournament videos load only when needed. The updater removes the retired pet script only if its contents match the original bundled copy.
+
 In 2.0.1, the question panel, choices and arrow keys follow the team whose turn it is. The player entrance plays an offline fanfare, and the Grand Finals video plays with sound. Use **SFX** to mute sound or **Laktawan** to skip the entrance. Spoken names depend on an installed English voice.
 
 Open **Start Game → Tournament** and choose **Tournament Graphics** under Time Per Question. The setting is saved on this device.

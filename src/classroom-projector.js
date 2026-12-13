@@ -66,9 +66,6 @@
     else if (badge?.parentElement === shellControls) document.body.append(badge);
     if (gameDocument) {
       doc.documentElement.dataset.avProjectorFrame = '';
-      const css = doc.createElement('link'); css.rel = 'stylesheet';
-      css.href = new URL('assets/classroom-projector-1593.css', document.baseURI).href;
-      doc.head.prepend(css);
       doc.addEventListener('fullscreenchange', syncFullscreenControls);
     }
     syncFullscreenControls();

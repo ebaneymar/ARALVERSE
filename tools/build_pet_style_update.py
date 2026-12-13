@@ -1,4 +1,4 @@
-"""Build v2.0.1 from the exact published v1.5.82 package."""
+"""Build v2.0.2 from the exact published v1.5.82 package."""
 import argparse
 from datetime import date
 import hashlib
@@ -7,10 +7,11 @@ import json
 from pathlib import Path
 import re
 import zipfile
+from streamline_launch import streamline, retire_pet_script
 from tournament_assets import package_tournament, tournament_template
 from classroom_questions import add_editor_hints, add_import_hints
 
-VERSION = '2.0.1'
+VERSION = '2.0.2'
 BASE_SHA256 = 'ede5d588f50f6c336b6ed0d2dfe644700e75761ddf29c4c1ec5307c891378c2c'
 
 
@@ -138,6 +139,32 @@ def build(base, root, output):
     # The cooperative activity uses a new template. Preserve existing battle templates.
     for name in (mode for mode in other_modes if mode != 'TOURNAMENT_SOURCE'):
         assert packed_source(files['app/game.html'].decode(),name)[0] == packed_source(original['app/game.html'].decode(),name)[0], name
+    game = streamline(game, files, once, packed_source, encode)
+    # Keep the frame at its real size for the layout editor, but don't show
+    # the previous mode or partially styled controls during navigation.
+    game = once(game, '  frame.avLaunchId=launchId;', '''  frame.avLaunchId=launchId;
+  frame.setAttribute('aria-busy','true');''')
+    game = once(game, '    onReady?.();', '''    try { onReady?.(); }
+    finally {
+      if(frame.avLaunchId===launchId){
+        frame.removeAttribute('aria-busy');
+        frame.contentWindow.focus();
+      }
+    }''')
+    game = once(game, '  </iframe>', '''  </iframe>
+  <div id="avModeLoading" role="status">ARALVERSE · Naglo-load…</div>''')
+    # Open the requested screen before the first paint, including Home → Rankings.
+    start = game.index('  const handleLoad=()=>{', game.index('function launchGame(mode, destination)'))
+    end = game.index('  loadGameIntoFrame(frame, html, handleLoad);', start)
+    assert 'destination==="rankings"?450:120' in game[start:end]
+    game = game[:start] + '''  const handleLoad=()=>{
+    applySettingsToFrame();
+    window.avWatchGameAudio?.(frame);
+    if(destination==="rankings")frame.contentWindow.openRankings();
+  };
+''' + game[end:]
+    files['app/game.html'] = game.encode('utf-8')
+    retire_pet_script(files, once)
     files['UPLOAD_INSTRUCTIONS.txt'] = f'ARALVERSE {VERSION}\nPublish this ZIP together with its exact update-manifest.json.\n'.encode()
     output.mkdir(parents=True, exist_ok=True)
     buffer = io.BytesIO()
@@ -150,6 +177,9 @@ def build(base, root, output):
     manifest = {'app':'ARALVERSE','version':VERSION,'published':str(date.today()),'packageType':'app',
       'downloadUrl':f'https://raw.githubusercontent.com/ebaneymar/ARALVERSE/main/{package.name}?sha256={digest}',
       'sha256':digest,'size':len(raw),'notes':[
+        'Tournament opens directly on the player roster. The old Multiplayer start screen and redundant player list no longer load.',
+        'Mode pages now share local artwork and fonts. The bracket and Grand Finals movies load when they are played.',
+        'Switching modes keeps the previous screen hidden until the selected game is ready. Saved classes, layouts, settings and progress stay on this device.',
         'Tournament questions and choices now follow the active team in blue or red, including after a missed answer or a shield.',
         'Listen for the new offline entrance fanfare and the restored Grand Finals soundtrack. The SFX switch controls both.',
         'Use Laktawan to skip the introduction and stop its audio before the first question.',
