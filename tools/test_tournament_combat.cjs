@@ -16,6 +16,20 @@ async function frameFor(page) {
     document.getElementById('gameFrame')?.contentDocument?.readyState==='complete');
   return page.frames().find(f=>f.parentFrame());
 }
+async function checkTeamColors(f,team){
+  const theme=await f.evaluate(()=>{
+    const buttons=[...document.querySelectorAll('#answers .answer[data-a]')];
+    return {panel:getComputedStyle(document.querySelector('#battle .qa')).backgroundImage,
+      keys:buttons.map(b=>[getComputedStyle(b).webkitTextFillColor,getComputedStyle(b,'::before').backgroundImage])};
+  });
+  const red=team==='red';
+  assert.ok(theme.panel.includes(red?'rgb(180, 29, 56)':'rgb(35, 39, 120)'),theme.panel);
+  assert.equal(theme.keys.length,3);
+  for(const [ink,arrow] of theme.keys){
+    assert.equal(ink,red?'rgb(88, 14, 33)':'rgb(10, 19, 56)');
+    assert.ok(arrow.includes(red?'rgb(223, 35, 62)':'rgb(30, 75, 175)'),arrow);
+  }
+}
 async function checkArena(f) {
   const state=await f.evaluate(()=>{
     const box=selector=>document.querySelector(selector).getBoundingClientRect();
@@ -236,6 +250,7 @@ async function verifyFighters(page,smoke=false) {
   if(process.env.ARALVERSE_FIGHTER_SHOTS)await page.screenshot({path:process.env.ARALVERSE_FIGHTER_SHOTS+'-arena.png'});
   // Enter a live match with projector mode already on, including in the packaged Windows app.
   assert.equal(await f.locator('html').evaluate(el=>el.classList.contains('av-projector')),true);
+  await checkTeamColors(f,'blue');
   const large=await checkArena(f);
   const layout=await f.evaluate(()=>{
     const arena=document.getElementById('arena'),button=document.querySelector('#answers button');
@@ -269,6 +284,7 @@ async function verifyFighters(page,smoke=false) {
       const after=await snapshot(f), other=before.side==='blue'?'red':'blue';
       assert.equal(after[before.side],before[before.side]-(reason==='wrong'?12:0));assert.equal(after[other],before[other]);
       assert.notEqual(after.side,before.side);
+      await checkTeamColors(f,after.side);
     }
   }
   await f.evaluate(smoke=>{
@@ -381,6 +397,7 @@ async function verifyFighters(page,smoke=false) {
     await f.evaluate(()=>{mqShieldActive[turn]=true;});await answer(f,false);
     await f.waitForFunction(()=>!locked);
     assert.equal((await snapshot(f)).side,side);assert.equal((await snapshot(f))[side],before[side]-12);
+    await checkTeamColors(f,side);
     await f.evaluate(()=>{active(turn).hp=5;update();});
     await answer(f,false);
     await f.locator('#tournamentMatchResult.active').waitFor();
@@ -396,7 +413,7 @@ if(require.main===module)(async()=>{
   try{
     const page=await browser.newPage({viewport:{width:1366,height:768}});page.setDefaultTimeout(14000);
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.addInitScript(()=>{if(window===top)window.mathAPangDesktop={isDesktop:true,saveNow:async()=>({ok:true}),activation:{status:async()=>({state:'trial',canPlay:true,activated:false,remainingDays:7})},updater:{info:async()=>({version:'2.0.0',configured:false,config:{autoCheck:false}}),onProgress:()=>()=>{}}};});
+    await page.addInitScript(()=>{if(window===top)window.mathAPangDesktop={isDesktop:true,saveNow:async()=>({ok:true}),activation:{status:async()=>({state:'trial',canPlay:true,activated:false,remainingDays:7})},updater:{info:async()=>({version:'2.0.1',configured:false,config:{autoCheck:false}}),onProgress:()=>()=>{}}};});
     await page.goto(pathToFileURL(path.resolve(process.argv[2],'game.html')).href);
     await page.waitForFunction(()=>window.AVActivation1581?.getStatus().canPlay);
     await page.locator('#avPortalStart').click();await page.locator('#mqChangeCurriculumBtn').click();

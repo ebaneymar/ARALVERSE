@@ -1,4 +1,4 @@
-name: Build and publish Tournament Arena 2.0.0
+name: Build and publish Tournament Arena 2.0.1
 
 on:
   push:
@@ -42,7 +42,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: aralverse-pet-feeding-2-0-0
+  group: aralverse-pet-feeding-2-0-1
   cancel-in-progress: true
 
 jobs:
@@ -69,10 +69,10 @@ jobs:
           node tools/test_activation_desktop.cjs .build/pet-preview/app
       - uses: actions/upload-artifact@v4
         with:
-          name: pet-update-2.0.0
+          name: pet-update-2.0.1
           compression-level: 0
           path: |
-            .build/pet-release/ARALVERSE_Update_2.0.0.zip
+            .build/pet-release/ARALVERSE_Update_2.0.1.zip
             .build/pet-release/update-manifest.json
   verify:
     needs: build
@@ -91,7 +91,7 @@ jobs:
           node-version: '24'
       - uses: actions/download-artifact@v4
         with:
-          name: pet-update-2.0.0
+          name: pet-update-2.0.1
           path: .build/pet-release
       - name: Stage the same package tested on Windows
         run: python3 tools/stage_pet_windows.py .build/pet-release .build/pet-preview
@@ -162,7 +162,7 @@ jobs:
           node-version: '24'
       - uses: actions/download-artifact@v4
         with:
-          name: pet-update-2.0.0
+          name: pet-update-2.0.1
           path: .build/pet-release
       - name: Stage the verified update and build Windows downloads
         run: |
@@ -176,11 +176,11 @@ jobs:
         run: node tools/test_pet_windows.cjs .build/pet-windows
       - uses: actions/upload-artifact@v4
         with:
-          name: pet-windows-2.0.0
+          name: pet-windows-2.0.1
           compression-level: 0
           path: |
-            .build/pet-windows/dist/ARALVERSE_Setup_2.0.0_x64.exe
-            .build/pet-windows/dist/ARALVERSE_Windows_2.0.0_x64.zip
+            .build/pet-windows/dist/ARALVERSE_Setup_2.0.1_x64.exe
+            .build/pet-windows/dist/ARALVERSE_Windows_2.0.1_x64.zip
             .build/pet-windows/dist/SHA256SUMS.txt
             .build/pet-windows/dist/WINDOWS_README.txt
   publish:
@@ -196,11 +196,11 @@ jobs:
             /update-manifest.json
       - uses: actions/download-artifact@v4
         with:
-          name: pet-update-2.0.0
+          name: pet-update-2.0.1
           path: .build/release
       - uses: actions/download-artifact@v4
         with:
-          name: pet-windows-2.0.0
+          name: pet-windows-2.0.1
           path: .build/release
       - name: Publish verified update and matching manifest
         run: |
@@ -209,27 +209,27 @@ jobs:
           python3 - <<'PY'
           import hashlib,json,os,pathlib,shutil,subprocess
           root=pathlib.Path('.build/release');new=json.loads((root/'update-manifest.json').read_text());old=json.loads(pathlib.Path('update-manifest.json').read_text())
-          assert old['version']=='1.6.0' or (old['version']==new['version'] and old['sha256']==new['sha256']), 'Review a newer published update before replacing it.'
-          if old['version']=='1.6.0':
+          assert old['version']=='2.0.0' or (old['version']==new['version'] and old['sha256']==new['sha256']), 'Review a newer published update before replacing it.'
+          if old['version']=='2.0.0':
               assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==os.environ['GITHUB_SHA'], 'Source changed during verification. Build from the current source before publishing.'
-          package=root/'ARALVERSE_Update_2.0.0.zip';assert hashlib.sha256(package.read_bytes()).hexdigest()==new['sha256'] and package.stat().st_size==new['size']
+          package=root/'ARALVERSE_Update_2.0.1.zip';assert hashlib.sha256(package.read_bytes()).hexdigest()==new['sha256'] and package.stat().st_size==new['size']
           shutil.copyfile(package,package.name);shutil.copyfile(root/'update-manifest.json','update-manifest.json')
-          names=['ARALVERSE_Setup_2.0.0_x64.exe','ARALVERSE_Windows_2.0.0_x64.zip','ARALVERSE_Update_2.0.0.zip','update-manifest.json','WINDOWS_README.txt']
+          names=['ARALVERSE_Setup_2.0.1_x64.exe','ARALVERSE_Windows_2.0.1_x64.zip','ARALVERSE_Update_2.0.1.zip','update-manifest.json','WINDOWS_README.txt']
           (root/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256((root/n).read_bytes()).hexdigest()+'  '+n+'\n' for n in names))
           (root/'RELEASE_NOTES.md').write_text('\n\n'.join(new['notes'][:3]) + '\n\nExisting players can use Check for Updates in ARALVERSE. For a new Windows x64 laptop, use the Setup EXE or extract the portable ZIP.\n')
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add --sparse -- ARALVERSE_Update_2.0.0.zip update-manifest.json
-          if ! git diff --cached --quiet; then git commit -m 'Publish ARALVERSE v2.0.0 with Tournament Arena graphics and projector layout'; git push origin HEAD:main; fi
+          git add --sparse -- ARALVERSE_Update_2.0.1.zip update-manifest.json
+          if ! git diff --cached --quiet; then git commit -m 'Publish ARALVERSE v2.0.1 with Tournament turn colors and entrance audio'; git push origin HEAD:main; fi
       - name: Publish complete Windows downloads
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          files=(.build/release/ARALVERSE_Setup_2.0.0_x64.exe .build/release/ARALVERSE_Windows_2.0.0_x64.zip .build/release/ARALVERSE_Update_2.0.0.zip .build/release/update-manifest.json .build/release/SHA256SUMS.txt .build/release/WINDOWS_README.txt)
-          if gh release view v2.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload v2.0.0 "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          files=(.build/release/ARALVERSE_Setup_2.0.1_x64.exe .build/release/ARALVERSE_Windows_2.0.1_x64.zip .build/release/ARALVERSE_Update_2.0.1.zip .build/release/update-manifest.json .build/release/SHA256SUMS.txt .build/release/WINDOWS_README.txt)
+          if gh release view v2.0.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v2.0.1 "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create v2.0.0 "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" --title 'ARALVERSE 2.0.0 - Tournament Arena' --notes-file .build/release/RELEASE_NOTES.md --draft
+            gh release create v2.0.1 "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" --title 'ARALVERSE 2.0.1 - Tournament Arena' --notes-file .build/release/RELEASE_NOTES.md --draft
           fi
-          gh release edit v2.0.0 --repo "$GITHUB_REPOSITORY" --draft=false --latest --notes-file .build/release/RELEASE_NOTES.md
+          gh release edit v2.0.1 --repo "$GITHUB_REPOSITORY" --draft=false --latest --notes-file .build/release/RELEASE_NOTES.md

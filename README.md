@@ -26,6 +26,8 @@ Choose **Tournament skins** on a roster card to see that player's Avengers Serie
 
 ## Tournament Arena 2.0
 
+In 2.0.1, the question panel, choices and arrow keys follow the team whose turn it is. The player entrance plays an offline fanfare, and the Grand Finals video plays with sound. Use **SFX** to mute sound or **Laktawan** to skip the entrance. Spoken names depend on an installed English voice.
+
 Open **Start Game → Tournament** and choose **Tournament Graphics** under Time Per Question. The setting is saved on this device.
 
 - **Balanced** is the default. Spectators cheer and flags move behind the fighters.

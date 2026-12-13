@@ -27,20 +27,69 @@
     '<button type="button">Laktawan ›</button>';
   arena.append(layer);
   const movie=document.createElement('video');
-  movie.className='av-finals-film';movie.playsInline=true;movie.muted=true;movie.hidden=true;
+  movie.className='av-finals-film';movie.playsInline=true;movie.hidden=true;
   arena.prepend(movie);
   const badge=document.createElement('div');
   badge.className='av-awaken';badge.hidden=true;badge.setAttribute('role','status');
   arena.append(badge);
   let scene=null, request=null, voice=null;
-  function cancel() {
-    if(request!==null)cancelAnimationFrame(request);
-    request=null;scene=null;
+  // Prime the game's audio context while Next Match still has user activation.
+  get('tNextMatch').addEventListener('click',()=>{
+    if(!sound)return;
+    try{ensureAudio();window.speechSynthesis?.getVoices();}catch{}
+  },true);
+  let score=null;
+  function stopScore(){
+    if(!score)return;
+    score.bus.disconnect();
+    for(const note of score.notes)note.stop();
+    score=null;
+  }
+  function fanfare(){
+    if(!sound || score || scene?.kind!=='intro' || scene.hold)return;
+    try{
+      ensureAudio();
+      const bus=audio.createGain(), notes=[];
+      score={bus,notes};
+      bus.connect(audio.destination);
+      const start=audio.currentTime+.025, elapsed=scene.elapsed/1000;
+      // A rising fifth for each player, then a major chord at the VS reveal.
+      function note(at,hz,length,volume,drum=false){
+        if(at+length<=elapsed)return;
+        const t=start+Math.max(0,at-elapsed), end=start+at+length-elapsed;
+        const osc=audio.createOscillator(), env=audio.createGain();
+        osc.type=drum?'sine':'triangle';
+        osc.frequency.setValueAtTime(hz,t);
+        if(drum)osc.frequency.exponentialRampToValueAtTime(55,end);
+        env.gain.setValueAtTime(0,t);
+        env.gain.linearRampToValueAtTime(volume,Math.min(t+.016,end));
+        env.gain.exponentialRampToValueAtTime(.0001,end);
+        osc.connect(env).connect(bus);
+        osc.start(t);notes.push(osc);osc.stop(end);
+      }
+      const short=scene.duration<1000;
+      for(const [at,hz] of [[0,294],[.18,440],[.4,392],[.58,587]]){
+        note(at,hz,.7,.21);
+        note(at,158,.27,.24,true);
+      }
+      const hit=short ? .69 : 1.38;
+      if(!short){note(.88,659,.63,.18);note(1.09,740,.66,.18);}
+      note(hit,185,.46,.28,true);
+      for(const hz of [196,392,494,587,784])note(hit,hz,1.74,.107);
+      if(!short){note(1.76,988,1,.11);note(1.95,1175,1.28,.12);}
+    }catch{stopScore();} // A missing output device must never block a match.
+  }
+  function stopVoice(){
     if(voice){
       window.speechSynthesis.cancel();
       if(window.speechSynthesis.paused)window.speechSynthesis.resume();
       voice=null;
     }
+  }
+  function cancel() {
+    if(request!==null)cancelAnimationFrame(request);
+    request=null;scene=null;
+    stopScore();stopVoice();
     if(movie.hasAttribute('src')){movie.pause();movie.removeAttribute('src');movie.load();movie.hidden=true;}
     layer.hidden=true;badge.hidden=true;
     delete battle.dataset.entrance;delete arena.dataset.cinematic;
@@ -85,21 +134,45 @@
     cancel();
     if(done)done();
   }
+  const onHold=()=>paused || document.hidden || document.body.classList.contains('avle-editing1580');
+  function syncEntrance(){
+    if(scene?.kind!=='intro')return;
+    const hold=onHold();
+    if(!sound)stopVoice();
+    if(voice){if(hold)window.speechSynthesis.pause();else window.speechSynthesis.resume();}
+    if(hold || !sound)stopScore();
+    movie.muted=!sound;
+    if(movie.hidden){
+      if(!hold)fanfare();
+      return;
+    }
+    if(hold){movie.pause();return;}
+    const intro=scene;
+    movie.play().catch(()=>{
+      if(scene!==intro || onHold())return;
+      // Use the offline cue if this device rejects MP4 playback.
+      movie.hidden=true;movie.pause();fanfare();
+    });
+  }
+  document.addEventListener('visibilitychange',syncEntrance);
+  get('sfx').addEventListener('click',syncEntrance);
   function tick(now) {
     if(!current()){cancel();return;}
     const delta=scene.last==null?0:Math.min(now-scene.last,90);
     scene.last=now;
-    const hold=paused || document.hidden || document.body.classList.contains('avle-editing1580');
+    const hold=onHold();
     if(hold!==scene.hold){
       scene.hold=hold;
       for(const animation of layer.getAnimations({subtree:true})){
         if(hold)animation.pause();else animation.play();
       }
-      if(!movie.hidden){if(hold)movie.pause();else movie.play().catch(()=>{});}
-      if(voice){if(hold)window.speechSynthesis.pause();else window.speechSynthesis.resume();}
+      syncEntrance();
     }
     if(!hold){
       scene.elapsed+=delta;
+      if(scene.kind==='intro' && !movie.hidden){
+        movie.volume=.62*Math.min(1,Math.max(0,(scene.duration-scene.elapsed)/450));
+      }
       const t=Math.min(1,scene.elapsed/scene.duration);
       if(!motion().reduced())scene.draw(t);
       if(t>=1){finish();return;}
@@ -133,7 +206,7 @@
     }
     if(finals&&!reduced){
       movie.src=window.avFinalsMovie;movie.hidden=false;
-      movie.play().catch(()=>{movie.hidden=true;});
+      movie.volume=.62;
     }
     layer.hidden=false;
     if(!reduced){
@@ -142,10 +215,6 @@
         {delay:280+i*400,duration:480,fill:'backwards',easing:'cubic-bezier(.16,.86,.27,1)'}));
       layer.querySelector('.av-duel-vs').animate([{opacity:0,scale:2.2},{opacity:1,scale:.84,offset:.7},{opacity:1,scale:1}],
         {duration:480,delay:1160,fill:'backwards'});
-    }
-    if(sound){
-      try{motion().castSound(finals?'star':'spiral');}catch{}
-      announce((finals?'Grand finals! ':'')+mqBattleLabel(active('blue'))+' versus '+mqBattleLabel(active('red')));
     }
     play('intro',reduced?900:finals?4750:3350,t=>{
       sides.forEach((side,i)=>{
@@ -157,6 +226,10 @@
         actor.dataset.walk=String(Math.sin(step)*Math.sin(Math.PI*u));
       });
     },()=>{begin();mqRefreshPowerBar();});
+    syncEntrance();
+    if(sound&&!reduced){
+      announce((finals?'Grand finals! ':'')+mqBattleLabel(active('blue'))+' versus '+mqBattleLabel(active('red')));
+    }
   }
   function transform(side,done) {
     const actor=fighter(side);

@@ -95,9 +95,15 @@ async function verifyTournament(page) {
   await f.locator('#tShuffleBracket').uncheck();await f.locator('#tStartTournament').click();
   await f.locator('#tournamentBracket.active').waitFor();await f.locator('#tNextMatch').click();
   await f.locator('#battle.active[data-entrance=final]').waitFor();
-  assert.match(await f.locator('.av-duel-round').textContent(),/Grand Finals/);
+  const intro=await f.evaluate(()=>{
+    const film=document.querySelector('.av-finals-film');
+    return {title:document.querySelector('.av-duel-round').textContent,muted:film.muted,volume:film.volume};
+  });
+  assert.match(intro.title,/Grand Finals/);
+  assert.equal(intro.muted,false);assert.ok(intro.volume>0);
   await f.locator('.av-entrance button').click();
   await f.locator('#battle.active #answers .answer').first().waitFor();
+  assert.ok(await f.locator('.av-finals-film').evaluate(m=>m.paused&&!m.hasAttribute('src')));
   await f.locator('#bluePhoto[data-face-state=ready]').waitFor();await f.locator('#redPhoto[data-face-state=ready]').waitFor();
   await f.evaluate(()=>stopTimer());
   for(const [side,id,name] of [['blue','test-1','Manlalaro A'],['red','test-2','Manlalaro B']]){
